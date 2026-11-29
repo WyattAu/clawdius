@@ -94,3 +94,12 @@ independently. See test_vectors_tier_isolation.toml.
 Refuse to: leave a `sorry`, lower a threshold to make a proof pass,
 delete a failing test, or mark a YP item `proved` without the theorem in
 this tree.
+
+## Estate data standard (estate.data v1)
+
+Persisted runtime state uses the envelope in `crates/clawdius-core/src/datafmt.rs`
+(`{"fmt":"estate.data","ver":N,"kind":"<crate>.<purpose>","updated_at":…,"data":…}`).
+Rust: `clawdius_core::datafmt::{save, load}` — never hand-rolled serde_json
+state files. `kind` validated on load; `ver` bumped on breaking payload
+changes; corrupt files start empty but log loudly. Gateway chat state is the
+reference consumer (`clawdius-gateway/src/chat_state.rs`).
