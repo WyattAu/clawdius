@@ -17,6 +17,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::adapter::Platform;
 
+/// The estate data envelope `kind` for gateway chat state.
+pub const KIND: &str = "gateway.chat-state";
+
 /// One persisted chat: the clawdius session id and its message history.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct ChatStateFile {
@@ -29,22 +32,25 @@ pub struct ChatStateFile {
 }
 
 impl ChatStateFile {
-    /// Load from `path`; missing or corrupt file → empty state.
+    /// Load from `path`; missing file → empty state. Invalid payloads
+    /// (wrong kind/schema/corrupt) also start empty, but loudly — state
+    /// loss should be visible in the logs.
     #[must_use]
     pub fn load(path: &Path) -> Self {
-        match std::fs::read(path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
-            Err(_) => Self::default(),
+        match clawdius_core::datafmt::load(path, KIND) {
+            Ok(Some(state)) => state,
+            Ok(None) => Self::default(),
+            Err(e) => {
+                tracing::warn!(error = %e, path = %path.display(), "chat state unusable — starting empty");
+                Self::default()
+            },
         }
     }
 
-    /// Write-through save (atomic replace to avoid torn reads).
+    /// Write-through save via the estate data envelope (atomic replace).
     pub fn save(&self, path: &Path) {
-        if let Ok(json) = serde_json::to_vec(self) {
-            let tmp = path.with_extension("tmp");
-            if std::fs::write(&tmp, json).is_ok() {
-                let _ = std::fs::rename(&tmp, path);
-            }
+        if let Err(e) = clawdius_core::datafmt::save(path, KIND, self) {
+            tracing::warn!(error = %e, path = %path.display(), "chat state save failed");
         }
     }
 

@@ -49,6 +49,7 @@ pub mod completions;
 pub mod compliance;
 pub mod config;
 pub mod context;
+pub mod datafmt;
 pub mod diff;
 pub mod distributed;
 pub mod encryption;
