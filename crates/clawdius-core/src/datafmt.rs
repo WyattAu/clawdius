@@ -95,7 +95,10 @@ impl std::fmt::Display for DataFmtError {
                 write!(f, "kind mismatch: expected '{expected}', found '{found}'")
             },
             Self::NewerVersion { found, known } => {
-                write!(f, "payload schema v{found} is newer than supported v{known}")
+                write!(
+                    f,
+                    "payload schema v{found} is newer than supported v{known}"
+                )
             },
             Self::Corrupt(why) => write!(f, "corrupt state file: {why}"),
             Self::Io(why) => write!(f, "io: {why}"),
@@ -118,11 +121,7 @@ fn now_rfc3339() -> String {
 ///
 /// [`DataFmtError`] on serialization or write failures (the write is
 /// tmp+rename atomic; a failure leaves any previous file untouched).
-pub fn save<T: Serialize>(
-    path: &Path,
-    kind: &str,
-    payload: &T,
-) -> Result<(), DataFmtError> {
+pub fn save<T: Serialize>(path: &Path, kind: &str, payload: &T) -> Result<(), DataFmtError> {
     let envelope = Envelope {
         fmt: FORMAT.to_string(),
         ver: SCHEMA_VERSION,
@@ -159,9 +158,8 @@ pub fn load<T: for<'de> Deserialize<'de>>(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(DataFmtError::Io(e.to_string())),
     };
-    let envelope: Envelope = serde_json::from_slice(&bytes).map_err(|e| {
-        DataFmtError::Corrupt(format!("envelope parse: {e}"))
-    })?;
+    let envelope: Envelope = serde_json::from_slice(&bytes)
+        .map_err(|e| DataFmtError::Corrupt(format!("envelope parse: {e}")))?;
     if envelope.fmt != FORMAT {
         return Err(DataFmtError::NotEstateData);
     }
@@ -208,7 +206,10 @@ mod tests {
     #[test]
     fn save_load_round_trip() {
         let path = tmp_path("roundtrip");
-        let sample = Sample { name: "alpha".into(), count: 7 };
+        let sample = Sample {
+            name: "alpha".into(),
+            count: 7,
+        };
         save(&path, "test.sample", &sample).expect("save");
         let restored: Sample = load(&path, "test.sample").expect("load").expect("exists");
         assert_eq!(restored, sample);
@@ -218,7 +219,15 @@ mod tests {
     #[test]
     fn envelope_shape_is_self_describing() {
         let path = tmp_path("shape");
-        save(&path, "test.sample", &Sample { name: "x".into(), count: 1 }).expect("save");
+        save(
+            &path,
+            "test.sample",
+            &Sample {
+                name: "x".into(),
+                count: 1,
+            },
+        )
+        .expect("save");
         let v: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&path).expect("read")).expect("json");
         assert_eq!(v["fmt"], FORMAT);
@@ -239,7 +248,15 @@ mod tests {
     #[test]
     fn kind_mismatch_is_rejected() {
         let path = tmp_path("kindmismatch");
-        save(&path, "test.sample", &Sample { name: "x".into(), count: 1 }).expect("save");
+        save(
+            &path,
+            "test.sample",
+            &Sample {
+                name: "x".into(),
+                count: 1,
+            },
+        )
+        .expect("save");
         let err = load::<Sample>(&path, "other.kind").expect_err("must mismatch");
         assert!(matches!(err, DataFmtError::KindMismatch { .. }), "{err}");
         let _ = std::fs::remove_file(&path);
@@ -263,7 +280,13 @@ mod tests {
         std::fs::write(&path, envelope).expect("write");
         let err = load::<Sample>(&path, "test.sample").expect_err("must reject");
         assert!(
-            matches!(err, DataFmtError::NewerVersion { found: 99, known: 1 }),
+            matches!(
+                err,
+                DataFmtError::NewerVersion {
+                    found: 99,
+                    known: 1
+                }
+            ),
             "{err}"
         );
         let _ = std::fs::remove_file(&path);
@@ -272,7 +295,15 @@ mod tests {
     #[test]
     fn atomic_write_leaves_no_tmp() {
         let path = tmp_path("atomic");
-        save(&path, "test.sample", &Sample { name: "x".into(), count: 1 }).expect("save");
+        save(
+            &path,
+            "test.sample",
+            &Sample {
+                name: "x".into(),
+                count: 1,
+            },
+        )
+        .expect("save");
         let tmp = path.with_extension("tmp");
         assert!(!tmp.exists(), "tmp file must be renamed away");
         let _ = std::fs::remove_file(&path);
@@ -297,7 +328,10 @@ mod tests {
             serde_json::from_slice(&std::fs::read(&pa).expect("read a")).expect("json a");
         let vb: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&pb).expect("read b")).expect("json b");
-        assert_eq!(va["data"], vb["data"], "equal state must serialize identically");
+        assert_eq!(
+            va["data"], vb["data"],
+            "equal state must serialize identically"
+        );
         assert_eq!(va["fmt"], vb["fmt"]);
         assert_eq!(va["ver"], vb["ver"]);
         let _ = std::fs::remove_file(&pa);
