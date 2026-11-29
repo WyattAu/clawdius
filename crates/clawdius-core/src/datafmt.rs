@@ -279,8 +279,10 @@ mod tests {
     }
 
     #[test]
-    fn deterministic_bytes_for_equal_state() {
-        // BTreeMap payload: equal state serializes to identical bytes.
+    fn deterministic_payload_for_equal_state() {
+        // BTreeMap payload: equal state serializes to identical `data`
+        // bytes (the envelope's updated_at is MEANT to differ — it marks
+        // when each write happened).
         let mut a = BTreeMap::new();
         a.insert("b", 2u32);
         a.insert("a", 1u32);
@@ -291,9 +293,13 @@ mod tests {
         let pb = tmp_path("det-b");
         save(&pa, "test.map", &a).expect("save a");
         save(&pb, "test.map", &b).expect("save b");
-        let ra = std::fs::read(&pa).expect("read a");
-        let rb = std::fs::read(&pb).expect("read b");
-        assert_eq!(ra, rb, "equal state must serialize identically");
+        let va: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&pa).expect("read a")).expect("json a");
+        let vb: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&pb).expect("read b")).expect("json b");
+        assert_eq!(va["data"], vb["data"], "equal state must serialize identically");
+        assert_eq!(va["fmt"], vb["fmt"]);
+        assert_eq!(va["ver"], vb["ver"]);
         let _ = std::fs::remove_file(&pa);
         let _ = std::fs::remove_file(&pb);
     }
