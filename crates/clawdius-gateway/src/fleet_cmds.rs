@@ -200,10 +200,12 @@ impl FleetCommander {
     #[must_use]
     pub fn parse(text: &str) -> Option<FleetCmd> {
         let trimmed = text.trim();
-        let body = if let Some(rest) = trimmed.strip_prefix("/fleet") {
-            rest
-        } else if trimmed == "fleet" || trimmed.strip_prefix("fleet ").is_some() {
-            trimmed.strip_prefix("fleet ").unwrap_or("")
+        // Case-insensitive: phones autocapitalize ("Fleet status").
+        let lower = trimmed.to_lowercase();
+        let body = if lower.starts_with("/fleet") {
+            trimmed[6..].trim_start()
+        } else if lower.starts_with("fleet") {
+            trimmed[5..].trim_start()
         } else {
             return None;
         };
@@ -796,6 +798,27 @@ mod tests {
                 "{line} should fall back to Help"
             );
         }
+    }
+
+    #[test]
+    fn parse_is_case_insensitive() {
+        // Phones autocapitalize: "Fleet Status", "FLEET work …".
+        assert!(matches!(
+            FleetCommander::parse("Fleet Status"),
+            Some(FleetCmd::Status)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("FLEET repos"),
+            Some(FleetCmd::Repos)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("/FLEET review"),
+            Some(FleetCmd::Review)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("Fleet work alpha do it"),
+            Some(FleetCmd::Work { repo, task }) if repo == "alpha" && task == "do it"
+        ));
     }
 
     #[test]
