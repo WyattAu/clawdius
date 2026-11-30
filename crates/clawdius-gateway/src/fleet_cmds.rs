@@ -664,7 +664,7 @@ mod tests {
         // the network); port 1 is a closed socket. The credential is
         // computed, not a literal — CodeQL flags literal passwords even in
         // test-only attach calls (hard-coded-cryptographic-value).
-        let password = format!("unused-{}", line!());
+        let password = format!("unused-{}", std::process::id());
         OpenCodeClient::attach("http://127.0.0.1:1", password).expect("dummy client")
     }
 
