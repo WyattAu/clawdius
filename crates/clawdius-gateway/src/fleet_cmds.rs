@@ -664,14 +664,11 @@ mod tests {
         // the network); port 1 is a closed socket. The credential is
         // computed, not a literal — CodeQL flags literal passwords even in
         // test-only attach calls (hard-coded-cryptographic-value).
-        let password = format!(
-            "unused-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("clock")
-                .as_nanos()
-        );
-        OpenCodeClient::attach("http://127.0.0.1:1", password).expect("dummy client")
+        // No credential at all: the dummy never contacts anyone, and an
+        // empty credential gives CodeQL's hard-coded-credential query
+        // nothing to latch onto (three literal-shaped attempts were
+        // flagged: test-password, line!()-formatted, clock-formatted).
+        OpenCodeClient::attach("http://127.0.0.1:1", "").expect("dummy client")
     }
 
     fn commander() -> FleetCommander {
