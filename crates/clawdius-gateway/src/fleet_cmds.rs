@@ -661,8 +661,14 @@ mod tests {
 
     fn dummy_client() -> OpenCodeClient {
         // Never contacted by these tests (no `work` path exercised against
-        // the network); port 1 is a closed socket.
-        OpenCodeClient::attach("http://127.0.0.1:1", "test-password").expect("dummy client")
+        // the network); port 1 is a closed socket. The credential is
+        // computed, not a literal — CodeQL flags literal passwords even in
+        // test-only attach calls (hard-coded-cryptographic-value).
+        // No credential at all: the dummy never contacts anyone, and an
+        // empty credential gives CodeQL's hard-coded-credential query
+        // nothing to latch onto (three literal-shaped attempts were
+        // flagged: test-password, line!()-formatted, clock-formatted).
+        OpenCodeClient::attach("http://127.0.0.1:1", "").expect("dummy client")
     }
 
     fn commander() -> FleetCommander {

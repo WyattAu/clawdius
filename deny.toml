@@ -107,6 +107,7 @@ ignore = [
     "RUSTSEC-2026-0588", # ruma-identifiers-validation 0.12.1 content-URI panic via matrix-sdk 0.16 (optional `matrix` feature, same chain as 0247); fix = ruma 0.13, blocked by matrix-sdk pin
     "RUSTSEC-2026-0589", # ruma-identifiers-validation 0.12.1 key-ID panic, same chain
     "RUSTSEC-2026-0592", # url 2.5.8 Url::origin() stack overflow on nested blob: URLs; no patch release in the 2.5 line yet
+    "RUSTSEC-2026-0620", # curve25519-dalek 4.1.3 AVX-512 scalar-mult bug; vulnerable backend needs the non-default avx512 feature (not enabled anywhere in the workspace); fix = dalek 5.x, blocked by ed25519-dalek 4.x pin
 ]
 
 [licenses]
