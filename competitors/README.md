@@ -8,13 +8,17 @@ software, and the services layer around them.
 |---|---|---|---|
 | [`jane-street/`](jane-street/) | HFT (prop trading) | A− | agent draft, unverified claims marked |
 | [`palantir/`](palantir/) | Defence software | A | agent draft, unverified claims marked |
+| [`anduril/`](anduril/) | Defence software & autonomous systems | B | agent draft, unverified claims marked |
+| [`citadel-securities/`](citadel-securities/) | HFT (market making) | B | agent draft, unverified claims marked |
 
 ## Master comparison table
 
 | Competitor | Domain | Code quality grade | Testing rigor | Latency focus | Security posture | OSS footprint |
 |---|---|---|---|---|---|---|
 | Jane Street | HFT | A− | Heavy (property tests, simulated live) | Extreme (µs budgets, OCaml/FP-first) | Strong, pragmatic | Significant (OCaml ecosystem) |
-| Palantir | Defence | A | DO-178C-adjacent rigor on governed lines | Low (correctness > speed) | Extreme (accreditation-driven) | Moderate (build tooling) |
+| Palantir | Defence | A | Accreditation-driven governance (ATO cycles) | Low (correctness > speed) | Extreme (IL5/IL6, FedRAMP) | Moderate (build tooling) |
+| Anduril | Defence | B | SITL/HITL simulation-first, hardware-in-loop | Medium (autonomy software) | Extreme (classified programs) | Moderate (LLM tooling) |
+| Citadel Securities | HFT (market making) | B | Elite operational/capacity engineering | Extreme (µs-class wholesale market making) | Strong (regulatory pressure post-GameStop) | Low (proprietary) |
 
 ## Session contract
 
