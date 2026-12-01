@@ -134,6 +134,19 @@ pub struct FleetCommander {
     state_path: Option<PathBuf>,
 }
 
+/// Strip the fleet prefix (`fleet` or `/fleet`, case-insensitive) from
+/// a chat line; None when the line is not addressed to the fleet.
+fn strip_fleet_prefix(text: &str) -> Option<&str> {
+    let lower = text.to_lowercase();
+    if lower.starts_with("/fleet") {
+        Some(text[6..].trim_start())
+    } else if lower.starts_with("fleet") {
+        Some(text[5..].trim_start())
+    } else {
+        None
+    }
+}
+
 impl FleetCommander {
     /// Create a commander over an OpenCode client.
     ///
@@ -221,15 +234,7 @@ impl FleetCommander {
     /// text instead of a chat-model guess.
     #[must_use]
     pub fn parse(text: &str) -> Option<FleetCmd> {
-        let trimmed = text.trim();
-        let body = if let Some(rest) = trimmed.strip_prefix("/fleet") {
-            rest
-        } else if trimmed == "fleet" || trimmed.strip_prefix("fleet ").is_some() {
-            trimmed.strip_prefix("fleet ").unwrap_or("")
-        } else {
-            return None;
-        };
-        let body = body.trim();
+        let body = strip_fleet_prefix(text.trim())?;
         let mut toks = body.split_whitespace();
         let Some(verb) = toks.next() else {
             return Some(FleetCmd::Help);
@@ -887,6 +892,27 @@ mod tests {
                 gate: GateId::Audit,
                 ..
             })
+        ));
+    }
+
+    #[test]
+    fn parse_is_case_insensitive() {
+        // Phones autocapitalize: "Fleet Status", "FLEET work …".
+        assert!(matches!(
+            FleetCommander::parse("Fleet Status"),
+            Some(FleetCmd::Status)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("FLEET repos"),
+            Some(FleetCmd::Repos)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("/FLEET review"),
+            Some(FleetCmd::Review)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("Fleet work alpha do it"),
+            Some(FleetCmd::Work { repo, task }) if repo == "alpha" && task == "do it"
         ));
     }
 
