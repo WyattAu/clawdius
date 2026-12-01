@@ -321,7 +321,7 @@ impl FleetCommander {
                 Some(FleetCmd::Abort { id: id.to_string() })
             },
             "work" => parse_work_arm(&mut toks),
-            "collect" => parse_collect_arm(&mut toks),
+            "collect" => Some(parse_collect_arm(&mut toks)),
             "approve" | "deny" => {
                 let Some(repo) = toks.next() else {
                     return Some(FleetCmd::Help);
