@@ -574,9 +574,11 @@ impl FleetCommander {
 
     /// List opencode sessions known to the server.
     async fn sessions_text(&self) -> Result<String, GatewayError> {
-        let sessions = self.client.list_sessions().await.map_err(|e| {
-            GatewayError::Agent(format!("opencode sessions failed: {e}"))
-        })?;
+        let sessions = self
+            .client
+            .list_sessions()
+            .await
+            .map_err(|e| GatewayError::Agent(format!("opencode sessions failed: {e}")))?;
         if sessions.is_empty() {
             return Ok(String::from("no opencode sessions"));
         }
@@ -599,11 +601,15 @@ impl FleetCommander {
 
     /// Last messages of one opencode session.
     async fn read_text(&self, id: &str, count: usize) -> Result<String, GatewayError> {
-        let session = self.client.session(id).await.map_err(|e| {
-            GatewayError::Agent(format!("opencode session {id}: {e}"))
-        })?;
+        let session = self
+            .client
+            .session(id)
+            .await
+            .map_err(|e| GatewayError::Agent(format!("opencode session {id}: {e}")))?;
         let directory = session.as_ref().and_then(|s| s.directory.as_deref());
-        let messages = self.client.messages(id, directory)
+        let messages = self
+            .client
+            .messages(id, directory)
             .await
             .map_err(|e| GatewayError::Agent(format!("opencode messages {id}: {e}")))?;
         if messages.is_empty() {
@@ -620,9 +626,10 @@ impl FleetCommander {
 
     /// Abort one opencode session.
     async fn abort_text(&self, id: &str) -> Result<String, GatewayError> {
-        self.client.abort(id, None).await.map_err(|e| {
-            GatewayError::Agent(format!("opencode abort {id}: {e}"))
-        })?;
+        self.client
+            .abort(id, None)
+            .await
+            .map_err(|e| GatewayError::Agent(format!("opencode abort {id}: {e}")))?;
         Ok(format!("session {id} aborted"))
     }
 
