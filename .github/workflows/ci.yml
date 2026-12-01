@@ -28,13 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@v7
-      - uses: mozilla-actions/sccache-action@v0.0.11
-      - name: sccache stats
-        run: sccache --start-server || true
 
       - name: Verify lib.rs integrity
         run: bash scripts/check_librs.sh
@@ -184,13 +179,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@v7
-      - uses: mozilla-actions/sccache-action@v0.0.11
-      - name: sccache stats
-        run: sccache --start-server || true
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@1.96
@@ -266,13 +256,8 @@ jobs:
     timeout-minutes: 30
     if: github.event_name == 'schedule'
     env:
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@v7
-      - uses: mozilla-actions/sccache-action@v0.0.11
-      - name: sccache stats
-        run: sccache --start-server || true
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@1.96
@@ -303,13 +288,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@v7
-      - uses: mozilla-actions/sccache-action@v0.0.11
-      - name: sccache stats
-        run: sccache --start-server || true
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@1.96

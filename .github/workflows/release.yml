@@ -431,13 +431,8 @@ jobs:
     needs: [validate, github-release]
     if: ${{ !contains(needs.validate.outputs.version, '-') }}
     env:
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@v7
-      - uses: mozilla-actions/sccache-action@v0.0.11
-      - name: sccache stats
-        run: sccache --start-server || true
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@1.96

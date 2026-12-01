@@ -134,6 +134,76 @@ pub struct FleetCommander {
     state_path: Option<PathBuf>,
 }
 
+/// Strip the fleet prefix (`fleet` or `/fleet`, case-insensitive) from
+/// a chat line; None when the line is not addressed to the fleet.
+fn strip_fleet_prefix(text: &str) -> Option<&str> {
+    let lower = text.to_lowercase();
+    if lower.starts_with("/fleet") {
+        Some(text[6..].trim_start())
+    } else if lower.starts_with("fleet") {
+        Some(text[5..].trim_start())
+    } else {
+        None
+    }
+}
+
+fn parse_work_arm(toks: &mut std::str::SplitWhitespace<'_>) -> Option<FleetCmd> {
+    let repo = toks.next()?.trim_start_matches('#').to_string();
+    let task: Vec<&str> = toks.collect();
+    if task.is_empty() {
+        return Some(FleetCmd::Help);
+    }
+    Some(FleetCmd::Work {
+        repo,
+        task: task.join(" "),
+    })
+}
+
+fn parse_collect_arm(toks: &mut std::str::SplitWhitespace<'_>) -> FleetCmd {
+    let Some(repo) = toks.next() else {
+        return FleetCmd::Help;
+    };
+    let repo = repo.trim_start_matches('#').to_string();
+    let Some(outcome) = toks.next() else {
+        return FleetCmd::Help;
+    };
+    let rest: Vec<&str> = toks.collect();
+    match outcome.to_ascii_lowercase().as_str() {
+        "ok" | "finish" => {
+            let (gate_part, reason) = match rest.iter().position(|t| *t == "--") {
+                Some(idx) => (rest[..idx].to_vec(), rest[idx + 1..].join(" ")),
+                None => (rest.clone(), String::new()),
+            };
+            let mut passed = Vec::new();
+            for name in gate_part {
+                for g in name.split(',') {
+                    let g = g.trim();
+                    if g.is_empty() {
+                        continue;
+                    }
+                    let Some(gate_id) = parse_gate(g) else {
+                        return FleetCmd::Help;
+                    };
+                    passed.push(gate_id);
+                }
+            }
+            FleetCmd::Collect {
+                repo,
+                ok: true,
+                passed,
+                reason,
+            }
+        },
+        "fail" | "failed" => FleetCmd::Collect {
+            repo,
+            ok: false,
+            passed: Vec::new(),
+            reason: rest.join(" "),
+        },
+        _ => FleetCmd::Help,
+    }
+}
+
 impl FleetCommander {
     /// Create a commander over an OpenCode client.
     ///
@@ -221,15 +291,7 @@ impl FleetCommander {
     /// text instead of a chat-model guess.
     #[must_use]
     pub fn parse(text: &str) -> Option<FleetCmd> {
-        let trimmed = text.trim();
-        let body = if let Some(rest) = trimmed.strip_prefix("/fleet") {
-            rest
-        } else if trimmed == "fleet" || trimmed.strip_prefix("fleet ").is_some() {
-            trimmed.strip_prefix("fleet ").unwrap_or("")
-        } else {
-            return None;
-        };
-        let body = body.trim();
+        let body = strip_fleet_prefix(text.trim())?;
         let mut toks = body.split_whitespace();
         let Some(verb) = toks.next() else {
             return Some(FleetCmd::Help);
@@ -258,64 +320,8 @@ impl FleetCommander {
                 };
                 Some(FleetCmd::Abort { id: id.to_string() })
             },
-            "work" => {
-                let Some(repo) = toks.next() else {
-                    return Some(FleetCmd::Help);
-                };
-                let repo = repo.trim_start_matches('#').to_string();
-                let task: Vec<&str> = toks.collect();
-                if task.is_empty() {
-                    return Some(FleetCmd::Help);
-                }
-                Some(FleetCmd::Work {
-                    repo,
-                    task: task.join(" "),
-                })
-            },
-            "collect" => {
-                let Some(repo) = toks.next() else {
-                    return Some(FleetCmd::Help);
-                };
-                let repo = repo.trim_start_matches('#').to_string();
-                let Some(outcome) = toks.next() else {
-                    return Some(FleetCmd::Help);
-                };
-                let rest: Vec<&str> = toks.collect();
-                match outcome.to_ascii_lowercase().as_str() {
-                    "ok" | "finish" => {
-                        let (gate_part, reason) = match rest.iter().position(|t| *t == "--") {
-                            Some(idx) => (rest[..idx].to_vec(), rest[idx + 1..].join(" ")),
-                            None => (rest.clone(), String::new()),
-                        };
-                        let mut passed = Vec::new();
-                        for name in gate_part {
-                            for g in name.split(',') {
-                                let g = g.trim();
-                                if g.is_empty() {
-                                    continue;
-                                }
-                                let Some(gate_id) = parse_gate(g) else {
-                                    return Some(FleetCmd::Help);
-                                };
-                                passed.push(gate_id);
-                            }
-                        }
-                        Some(FleetCmd::Collect {
-                            repo,
-                            ok: true,
-                            passed,
-                            reason,
-                        })
-                    },
-                    "fail" | "failed" => Some(FleetCmd::Collect {
-                        repo,
-                        ok: false,
-                        passed: Vec::new(),
-                        reason: rest.join(" "),
-                    }),
-                    _ => Some(FleetCmd::Help),
-                }
-            },
+            "work" => parse_work_arm(&mut toks),
+            "collect" => Some(parse_collect_arm(&mut toks)),
             "approve" | "deny" => {
                 let Some(repo) = toks.next() else {
                     return Some(FleetCmd::Help);
@@ -574,9 +580,11 @@ impl FleetCommander {
 
     /// List opencode sessions known to the server.
     async fn sessions_text(&self) -> Result<String, GatewayError> {
-        let sessions = self.client.list_sessions().await.map_err(|e| {
-            GatewayError::Agent(format!("opencode sessions failed: {e}"))
-        })?;
+        let sessions = self
+            .client
+            .list_sessions()
+            .await
+            .map_err(|e| GatewayError::Agent(format!("opencode sessions failed: {e}")))?;
         if sessions.is_empty() {
             return Ok(String::from("no opencode sessions"));
         }
@@ -599,11 +607,15 @@ impl FleetCommander {
 
     /// Last messages of one opencode session.
     async fn read_text(&self, id: &str, count: usize) -> Result<String, GatewayError> {
-        let session = self.client.session(id).await.map_err(|e| {
-            GatewayError::Agent(format!("opencode session {id}: {e}"))
-        })?;
+        let session = self
+            .client
+            .session(id)
+            .await
+            .map_err(|e| GatewayError::Agent(format!("opencode session {id}: {e}")))?;
         let directory = session.as_ref().and_then(|s| s.directory.as_deref());
-        let messages = self.client.messages(id, directory)
+        let messages = self
+            .client
+            .messages(id, directory)
             .await
             .map_err(|e| GatewayError::Agent(format!("opencode messages {id}: {e}")))?;
         if messages.is_empty() {
@@ -620,9 +632,10 @@ impl FleetCommander {
 
     /// Abort one opencode session.
     async fn abort_text(&self, id: &str) -> Result<String, GatewayError> {
-        self.client.abort(id, None).await.map_err(|e| {
-            GatewayError::Agent(format!("opencode abort {id}: {e}"))
-        })?;
+        self.client
+            .abort(id, None)
+            .await
+            .map_err(|e| GatewayError::Agent(format!("opencode abort {id}: {e}")))?;
         Ok(format!("session {id} aborted"))
     }
 
@@ -880,6 +893,27 @@ mod tests {
                 gate: GateId::Audit,
                 ..
             })
+        ));
+    }
+
+    #[test]
+    fn parse_is_case_insensitive() {
+        // Phones autocapitalize: "Fleet Status", "FLEET work …".
+        assert!(matches!(
+            FleetCommander::parse("Fleet Status"),
+            Some(FleetCmd::Status)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("FLEET repos"),
+            Some(FleetCmd::Repos)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("/FLEET review"),
+            Some(FleetCmd::Review)
+        ));
+        assert!(matches!(
+            FleetCommander::parse("Fleet work alpha do it"),
+            Some(FleetCmd::Work { repo, task }) if repo == "alpha" && task == "do it"
         ));
     }
 
