@@ -159,13 +159,13 @@ fn parse_work_arm(toks: &mut std::str::SplitWhitespace<'_>) -> Option<FleetCmd> 
     })
 }
 
-fn parse_collect_arm(toks: &mut std::str::SplitWhitespace<'_>) -> Option<FleetCmd> {
+fn parse_collect_arm(toks: &mut std::str::SplitWhitespace<'_>) -> FleetCmd {
     let Some(repo) = toks.next() else {
-        return Some(FleetCmd::Help);
+        return FleetCmd::Help;
     };
     let repo = repo.trim_start_matches('#').to_string();
     let Some(outcome) = toks.next() else {
-        return Some(FleetCmd::Help);
+        return FleetCmd::Help;
     };
     let rest: Vec<&str> = toks.collect();
     match outcome.to_ascii_lowercase().as_str() {
@@ -182,25 +182,25 @@ fn parse_collect_arm(toks: &mut std::str::SplitWhitespace<'_>) -> Option<FleetCm
                         continue;
                     }
                     let Some(gate_id) = parse_gate(g) else {
-                        return Some(FleetCmd::Help);
+                        return FleetCmd::Help;
                     };
                     passed.push(gate_id);
                 }
             }
-            Some(FleetCmd::Collect {
+            FleetCmd::Collect {
                 repo,
                 ok: true,
                 passed,
                 reason,
-            })
+            }
         },
-        "fail" | "failed" => Some(FleetCmd::Collect {
+        "fail" | "failed" => FleetCmd::Collect {
             repo,
             ok: false,
             passed: Vec::new(),
             reason: rest.join(" "),
-        }),
-        _ => Some(FleetCmd::Help),
+        },
+        _ => FleetCmd::Help,
     }
 }
 
