@@ -147,7 +147,7 @@ fn strip_fleet_prefix(text: &str) -> Option<&str> {
     }
 }
 
-fn parse_work_arm(toks: &mut std::vec::IntoIter<&str>) -> Option<FleetCmd> {
+fn parse_work_arm(toks: &mut std::str::SplitWhitespace<'>) -> Option<FleetCmd> {
     let repo = toks.next()?.trim_start_matches('#').to_string();
     let task: Vec<&str> = toks.collect();
     if task.is_empty() {
@@ -159,7 +159,7 @@ fn parse_work_arm(toks: &mut std::vec::IntoIter<&str>) -> Option<FleetCmd> {
     })
 }
 
-fn parse_collect_arm(toks: &mut std::vec::IntoIter<&str>) -> Option<FleetCmd> {
+fn parse_collect_arm(toks: &mut std::str::SplitWhitespace<'>) -> Option<FleetCmd> {
     let Some(repo) = toks.next() else {
         return Some(FleetCmd::Help);
     };
