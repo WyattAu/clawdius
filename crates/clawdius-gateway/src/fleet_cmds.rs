@@ -147,6 +147,63 @@ fn strip_fleet_prefix(text: &str) -> Option<&str> {
     }
 }
 
+fn parse_work_arm(toks: &mut std::vec::IntoIter<&str>) -> Option<FleetCmd> {
+    let repo = toks.next()?.trim_start_matches('#').to_string();
+    let task: Vec<&str> = toks.collect();
+    if task.is_empty() {
+        return Some(FleetCmd::Help);
+    }
+    Some(FleetCmd::Work {
+        repo,
+        task: task.join(" "),
+    })
+}
+
+fn parse_collect_arm(toks: &mut std::vec::IntoIter<&str>) -> Option<FleetCmd> {
+    let Some(repo) = toks.next() else {
+        return Some(FleetCmd::Help);
+    };
+    let repo = repo.trim_start_matches('#').to_string();
+    let Some(outcome) = toks.next() else {
+        return Some(FleetCmd::Help);
+    };
+    let rest: Vec<&str> = toks.collect();
+    match outcome.to_ascii_lowercase().as_str() {
+        "ok" | "finish" => {
+            let (gate_part, reason) = match rest.iter().position(|t| *t == "--") {
+                Some(idx) => (rest[..idx].to_vec(), rest[idx + 1..].join(" ")),
+                None => (rest.clone(), String::new()),
+            };
+            let mut passed = Vec::new();
+            for name in gate_part {
+                for g in name.split(',') {
+                    let g = g.trim();
+                    if g.is_empty() {
+                        continue;
+                    }
+                    let Some(gate_id) = parse_gate(g) else {
+                        return Some(FleetCmd::Help);
+                    };
+                    passed.push(gate_id);
+                }
+            }
+            Some(FleetCmd::Collect {
+                repo,
+                ok: true,
+                passed,
+                reason,
+            })
+        },
+        "fail" | "failed" => Some(FleetCmd::Collect {
+            repo,
+            ok: false,
+            passed: Vec::new(),
+            reason: rest.join(" "),
+        }),
+        _ => Some(FleetCmd::Help),
+    }
+}
+
 impl FleetCommander {
     /// Create a commander over an OpenCode client.
     ///
@@ -263,64 +320,8 @@ impl FleetCommander {
                 };
                 Some(FleetCmd::Abort { id: id.to_string() })
             },
-            "work" => {
-                let Some(repo) = toks.next() else {
-                    return Some(FleetCmd::Help);
-                };
-                let repo = repo.trim_start_matches('#').to_string();
-                let task: Vec<&str> = toks.collect();
-                if task.is_empty() {
-                    return Some(FleetCmd::Help);
-                }
-                Some(FleetCmd::Work {
-                    repo,
-                    task: task.join(" "),
-                })
-            },
-            "collect" => {
-                let Some(repo) = toks.next() else {
-                    return Some(FleetCmd::Help);
-                };
-                let repo = repo.trim_start_matches('#').to_string();
-                let Some(outcome) = toks.next() else {
-                    return Some(FleetCmd::Help);
-                };
-                let rest: Vec<&str> = toks.collect();
-                match outcome.to_ascii_lowercase().as_str() {
-                    "ok" | "finish" => {
-                        let (gate_part, reason) = match rest.iter().position(|t| *t == "--") {
-                            Some(idx) => (rest[..idx].to_vec(), rest[idx + 1..].join(" ")),
-                            None => (rest.clone(), String::new()),
-                        };
-                        let mut passed = Vec::new();
-                        for name in gate_part {
-                            for g in name.split(',') {
-                                let g = g.trim();
-                                if g.is_empty() {
-                                    continue;
-                                }
-                                let Some(gate_id) = parse_gate(g) else {
-                                    return Some(FleetCmd::Help);
-                                };
-                                passed.push(gate_id);
-                            }
-                        }
-                        Some(FleetCmd::Collect {
-                            repo,
-                            ok: true,
-                            passed,
-                            reason,
-                        })
-                    },
-                    "fail" | "failed" => Some(FleetCmd::Collect {
-                        repo,
-                        ok: false,
-                        passed: Vec::new(),
-                        reason: rest.join(" "),
-                    }),
-                    _ => Some(FleetCmd::Help),
-                }
-            },
+            "work" => parse_work_arm(&mut toks),
+            "collect" => parse_collect_arm(&mut toks),
             "approve" | "deny" => {
                 let Some(repo) = toks.next() else {
                     return Some(FleetCmd::Help);
