@@ -74,6 +74,20 @@ pub enum FleetCmd {
         /// Approve the skip, or reject it.
         approved: bool,
     },
+    /// List opencode sessions.
+    Sessions,
+    /// Read the last messages of one opencode session.
+    Read {
+        /// Session id (`ses_…`).
+        id: String,
+        /// How many messages to show.
+        count: usize,
+    },
+    /// Abort one opencode session.
+    Abort {
+        /// Session id (`ses_…`).
+        id: String,
+    },
 }
 
 impl FleetCmd {
@@ -81,7 +95,15 @@ impl FleetCmd {
     /// sender).
     #[must_use]
     pub fn is_mutating(&self) -> bool {
-        !matches!(self, Self::Status | Self::Repos | Self::Review | Self::Help)
+        !matches!(
+            self,
+            Self::Status
+                | Self::Repos
+                | Self::Review
+                | Self::Help
+                | Self::Sessions
+                | Self::Read { .. }
+        )
     }
 }
 
@@ -216,6 +238,26 @@ impl FleetCommander {
             "status" => Some(FleetCmd::Status),
             "repos" => Some(FleetCmd::Repos),
             "review" => Some(FleetCmd::Review),
+            "sessions" => Some(FleetCmd::Sessions),
+            "read" => {
+                let Some(id) = toks.next() else {
+                    return Some(FleetCmd::Help);
+                };
+                let count = toks
+                    .next()
+                    .and_then(|c| c.parse::<usize>().ok())
+                    .unwrap_or(3);
+                Some(FleetCmd::Read {
+                    id: id.to_string(),
+                    count,
+                })
+            },
+            "abort" => {
+                let Some(id) = toks.next() else {
+                    return Some(FleetCmd::Help);
+                };
+                Some(FleetCmd::Abort { id: id.to_string() })
+            },
             "work" => {
                 let Some(repo) = toks.next() else {
                     return Some(FleetCmd::Help);
@@ -309,6 +351,9 @@ impl FleetCommander {
             FleetCmd::Status => Ok(self.status_text()),
             FleetCmd::Repos => Ok(self.repos_text()),
             FleetCmd::Review => Ok(self.review_text()),
+            FleetCmd::Sessions => self.sessions_text().await,
+            FleetCmd::Read { id, count } => self.read_text(&id, count).await,
+            FleetCmd::Abort { id } => self.abort_text(&id).await,
             FleetCmd::Work { repo, task } => self.work(&repo, &task).await,
             FleetCmd::Collect {
                 repo,
@@ -527,6 +572,60 @@ impl FleetCommander {
         }
     }
 
+    /// List opencode sessions known to the server.
+    async fn sessions_text(&self) -> Result<String, GatewayError> {
+        let sessions = self.client.list_sessions().await.map_err(|e| {
+            GatewayError::Agent(format!("opencode sessions failed: {e}"))
+        })?;
+        if sessions.is_empty() {
+            return Ok(String::from("no opencode sessions"));
+        }
+        let mut lines = vec![format!("opencode sessions: {}", sessions.len())];
+        for s in sessions {
+            lines.push(format!(
+                "  {} | {} | {} | {}",
+                s.id,
+                s.title.as_deref().unwrap_or("(untitled)"),
+                s.outcome.as_deref().unwrap_or("running"),
+                format_args!(
+                    "{}/{}",
+                    s.provider_id.as_deref().unwrap_or("?"),
+                    s.model_id.as_deref().unwrap_or("?")
+                ),
+            ));
+        }
+        Ok(lines.join("\n"))
+    }
+
+    /// Last messages of one opencode session.
+    async fn read_text(&self, id: &str, count: usize) -> Result<String, GatewayError> {
+        let session = self.client.session(id).await.map_err(|e| {
+            GatewayError::Agent(format!("opencode session {id}: {e}"))
+        })?;
+        let directory = session.as_ref().and_then(|s| s.directory.as_deref());
+        let messages = self.client.messages(id, directory)
+            .await
+            .map_err(|e| GatewayError::Agent(format!("opencode messages {id}: {e}")))?;
+        if messages.is_empty() {
+            return Ok(format!("session {id}: no messages"));
+        }
+        let tail = &messages[messages.len().saturating_sub(count)..];
+        let mut lines = vec![format!("session {id}: {} messages", messages.len())];
+        for m in tail {
+            let text: String = m.text.chars().take(300).collect();
+            lines.push(format!("  [{}] {}", m.role, text.replace('\n', " ")));
+        }
+        Ok(lines.join("\n"))
+    }
+
+    /// Abort one opencode session.
+    async fn abort_text(&self, id: &str) -> Result<String, GatewayError> {
+        self.client.abort(id, None).await.map_err(|e| {
+            GatewayError::Agent(format!("opencode abort {id}: {e}"))
+        })?;
+        Ok(format!("session {id} aborted"))
+    }
+
     fn status_text(&self) -> String {
         let mut names: Vec<String> = self.state.registry.active_names();
         for repo in self.state.router.pending_repos() {
@@ -612,6 +711,9 @@ impl FleetCommander {
   fleet repos
   fleet review
   fleet work <repo> <task…>
+  fleet sessions
+  fleet read <session-id> [n]
+  fleet abort <session-id>
   fleet collect <repo> ok <gates> -- <reason…>
   fleet collect <repo> fail <reason…>
   fleet approve <repo> <gate>
