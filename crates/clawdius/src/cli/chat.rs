@@ -10,7 +10,7 @@ use std::path::PathBuf;
 pub(super) async fn handle_chat(
     prompt: Option<String>,
     model: Option<String>,
-    provider: String,
+    provider: Option<String>,
     session_id: Option<String>,
     use_editor: bool,
     mode_name: String,
@@ -127,6 +127,19 @@ pub(super) async fn handle_chat(
         )
     };
 
+    // Explicit -P wins; empty/None = the config's llm.default_provider
+    // (ResolvedLlmConfig::from_config applies the same fallback). A hardcoded
+    // clap default_value="anthropic" here used to override the config
+    // silently — chat always demanded ANTHROPIC_API_KEY even with a fully
+    // configured deepseek provider, 2026-12-02.
+    let provider = match provider {
+        Some(p) if !p.trim().is_empty() => p,
+        _ => config
+            .llm
+            .default_provider
+            .clone()
+            .unwrap_or_else(|| "anthropic".to_string()),
+    };
     let mut llm_config = ResolvedLlmConfig::from_config(&config.llm, &provider)?;
     if let Some(ref m) = model {
         llm_config.model.clone_from(m);

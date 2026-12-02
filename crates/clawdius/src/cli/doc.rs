@@ -52,9 +52,9 @@ pub(super) async fn handle_doc(
         println!();
     }
 
-    // Create LLM client
+    // Create LLM client (empty provider = the config's llm.default_provider)
     let config = load_config(None)?;
-    let llm_config = clawdius_core::llm::ResolvedLlmConfig::from_config(&config.llm, "anthropic")?;
+    let llm_config = clawdius_core::llm::ResolvedLlmConfig::from_config(&config.llm, "")?;
     let llm_client = std::sync::Arc::new(clawdius_core::llm::create_provider(&llm_config)?);
 
     let doc_generator = GenerateDocs::new(llm_client);

@@ -573,7 +573,21 @@ impl ResolvedLlmConfig {
     pub fn from_config(config: &crate::config::LlmConfig, provider: &str) -> Result<Self> {
         use crate::error::ErrorHelpers;
 
-        let provider_lower = provider.to_lowercase();
+        // Empty provider string = "use the config default". The clap args pass
+        // "" as their default so the config's llm.default_provider wins unless
+        // the user names a provider explicitly (2026-12-02: a hardcoded
+        // default_value="anthropic" previously overrode the config for every
+        // command, making chat demand ANTHROPIC_API_KEY even with a fully
+        // configured deepseek provider).
+        let provider_lower = if provider.trim().is_empty() {
+            config
+                .default_provider
+                .clone()
+                .unwrap_or_else(|| "anthropic".to_string())
+                .to_lowercase()
+        } else {
+            provider.to_lowercase()
+        };
 
         let (model, api_key, base_url) = match provider_lower.as_str() {
             "anthropic" => {
@@ -595,7 +609,7 @@ impl ResolvedLlmConfig {
                     )
                 })?;
 
-                (model, Some(api_key), None)
+                (model, Some(api_key), cfg.and_then(|c| c.base_url.clone()))
             },
             "openai" | "openai-compatible" => {
                 let cfg = config.openai.as_ref();
@@ -616,7 +630,7 @@ impl ResolvedLlmConfig {
                     )
                 })?;
 
-                (model, Some(api_key), None)
+                (model, Some(api_key), cfg.and_then(|c| c.base_url.clone()))
             },
             "google" => {
                 let cfg = config.google.as_ref();
@@ -637,7 +651,7 @@ impl ResolvedLlmConfig {
                     )
                 })?;
 
-                (model, Some(api_key), None)
+                (model, Some(api_key), cfg.and_then(|c| c.base_url.clone()))
             },
             "ollama" => {
                 let cfg = config.ollama.as_ref();
@@ -687,7 +701,7 @@ impl ResolvedLlmConfig {
                     Error::Config(ErrorHelpers::api_key_missing("Z.AI", "ZAI_API_KEY").to_string())
                 })?;
 
-                (model, Some(api_key), None)
+                (model, Some(api_key), cfg.and_then(|c| c.base_url.clone()))
             },
             "deepseek" => {
                 let cfg = config.deepseek.as_ref();
@@ -708,7 +722,7 @@ impl ResolvedLlmConfig {
                     )
                 })?;
 
-                (model, Some(api_key), None)
+                (model, Some(api_key), cfg.and_then(|c| c.base_url.clone()))
             },
             "openrouter" => {
                 let model = std::env::var("OPENROUTER_MODEL")
@@ -722,7 +736,8 @@ impl ResolvedLlmConfig {
                         ))
                     },
                 };
-                (model, Some(api_key), None)
+                // OpenRouter is env-configured (no clawdius.toml section yet)
+                (model, Some(api_key), None::<String>)
             },
             "opencode-go" | "opencode" => {
                 let cfg = config.opencode_go.as_ref();
@@ -744,7 +759,7 @@ impl ResolvedLlmConfig {
                     )
                 })?;
 
-                (model, Some(api_key), None)
+                (model, Some(api_key), cfg.and_then(|c| c.base_url.clone()))
             },
             _ => {
                 return Err(Error::Config(
@@ -1007,10 +1022,12 @@ pub fn create_provider(config: &ResolvedLlmConfig) -> Result<LlmProvider> {
                 Error::Config(ErrorHelpers::api_key_missing("OpenAI", "OPENAI_API_KEY").to_string())
             })?;
             // OPENAI_BASE_URL overrides the endpoint for OpenAI-compatible
-            // servers (freellmapi, LocalAI, vLLM, llama.cpp, OpenRouter).
+            // servers (freellmapi, LocalAI, vLLM, llama.cpp, OpenRouter);
+            // otherwise the [llm.openai] base_url from clawdius.toml applies.
             let base_url = std::env::var("OPENAI_BASE_URL")
                 .ok()
-                .filter(|u| !u.is_empty());
+                .filter(|u| !u.is_empty())
+                .or_else(|| config.base_url.clone());
             Ok(LlmProvider::OpenAi(
                 providers::openai::OpenAIProvider::with_base_url(
                     api_key,

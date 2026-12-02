@@ -115,11 +115,11 @@ pub enum Commands {
         #[arg(help = "Model to use (defaults to provider's default model)")]
         model: Option<String>,
 
-        #[arg(short = 'P', long, default_value = "anthropic")]
+        #[arg(short = 'P', long)]
         #[arg(
-            help = "Provider to use (anthropic, openai, deepseek, ollama, zai, openrouter, opencode-go)"
+            help = "Provider to use (anthropic, openai, deepseek, ollama, zai, openrouter, opencode-go); defaults to llm.default_provider from clawdius.toml"
         )]
-        provider: String,
+        provider: Option<String>,
 
         #[arg(short, long)]
         #[arg(help = "Continue from session ID")]
@@ -163,9 +163,9 @@ pub enum Commands {
         #[arg(help = "Model to use (defaults to provider's default model)")]
         model: Option<String>,
 
-        #[arg(short = 'P', long, default_value = "anthropic")]
+        #[arg(short = 'P', long, default_value = "")]
         #[arg(
-            help = "Provider to use (anthropic, openai, deepseek, ollama, zai, openrouter, opencode-go)"
+            help = "Provider to use (anthropic, openai, deepseek, ollama, zai, openrouter, opencode-go); empty = llm.default_provider from clawdius.toml"
         )]
         provider: String,
 
@@ -349,8 +349,8 @@ pub enum Commands {
         #[arg(long, help = "Override the loop budget")]
         max_loops: Option<usize>,
 
-        #[arg(short = 'P', long, default_value = "anthropic")]
-        #[arg(help = "Provider for LLM stages")]
+        #[arg(short = 'P', long, default_value = "")]
+        #[arg(help = "Provider for LLM stages (empty = llm.default_provider from clawdius.toml)")]
         provider: String,
 
         #[arg(short, long)]
