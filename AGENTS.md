@@ -103,3 +103,11 @@ Rust: `clawdius_core::datafmt::{save, load}` — never hand-rolled serde_json
 state files. `kind` validated on load; `ver` bumped on breaking payload
 changes; corrupt files start empty but log loudly. Gateway chat state is the
 reference consumer (`clawdius-gateway/src/chat_state.rs`).
+
+## Loops (evolve + crawl)
+
+- **Code evolution**: `clawdius evolve --seed <file> --evaluator '<cmd>' --mutator llm
+  --sandbox --workers 4 --rng-seed <N>` — candidates mutate in isolated worktrees,
+  gate on tests, promote champions. Fleet variant: dispatch via `fleet work`.
+  Full flags: `clawdius evolve --help`. Engine internals: `crates/clawdius-core/src/evolution/`.
+- **Site SEO/AEO**: use the crawlkit loop (see global AGENTS.md) — crawl → compare → report.
