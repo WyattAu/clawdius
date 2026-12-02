@@ -300,7 +300,7 @@ impl FleetCommander {
             "status" => Some(FleetCmd::Status),
             "repos" => Some(FleetCmd::Repos),
             "review" => Some(FleetCmd::Review),
-            "sessions" => Some(FleetCmd::Sessions),
+            "sessions" | "session" => Some(FleetCmd::Sessions),
             "read" => {
                 let Some(id) = toks.next() else {
                     return Some(FleetCmd::Help);
