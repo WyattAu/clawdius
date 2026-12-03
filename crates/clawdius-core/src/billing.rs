@@ -290,6 +290,7 @@ impl PriceConfig {
             price_id: format!("{}_{}", tier.name().to_lowercase(), cycle.months()),
             tier,
             cycle,
+            // Integer-cents chain, deliberately NOT type-fixed: Fixed<2> mul/div would change this truncation (monthly /12*12: Pro 2900 -> 2892).
             unit_amount_cents: tier.price_cents() * cycle.months() as u64 * multiplier / 12 * 12
                 / multiplier,
             currency: "usd".to_string(),
