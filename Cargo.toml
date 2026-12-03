@@ -47,8 +47,8 @@ serde_json = "1.0"
 toml = "1.0"
 
 # === CLI ===
-clap = { version = "4", features = ["derive", "env", "string"] }
-clap_complete = "4"
+clap = { version = "4.6.10", features = ["derive", "env", "string"] }
+clap_complete = "4.6.12"
 
 # === Database ===
 rusqlite = { version = "0.41", features = ["bundled"] }
@@ -110,7 +110,7 @@ chromiumoxide = { version = "0.7", default-features = false, features = ["tokio-
 uuid = { version = "1.21", features = ["v4", "serde"] }
 which = "7.0"
 thiserror = "2.0"
-anyhow = "1.0"
+anyhow = "1.0.105"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 tracing-appender = "0.2"
