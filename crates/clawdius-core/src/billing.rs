@@ -697,6 +697,54 @@ pub enum BillingError {
 mod tests {
     use super::*;
 
+    /// Pinned current behavior (council D1, 2026-12-04): the proration
+    /// chain `price * months * multiplier / 12 * 12 / multiplier` is
+    /// algebraically a no-op - the multiplier and the 12s cancel - so
+    /// Annual charges the FULL list price (2900 * 12 = 34800) and the
+    /// comment's "2 months free annual" discount never materializes.
+    /// The 10/12 multiplier only leaves residue through integer
+    /// truncation. Changing this is a pricing-contract decision (owner),
+    /// not a refactor; this test exists so the change cannot land
+    /// silently.
+    #[test]
+    fn test_annual_price_pins_full_list_no_discount_survives() {
+        let cfg = PriceConfig::new(PlanTier::Pro, BillingCycle::Annual);
+        assert_eq!(
+            cfg.unit_amount_cents,
+            29_00 * 12,
+            "annual currently charges full list: the x10 '2 months free' \
+             multiplier cancels algebraically - see ROADMAP Part 5"
+        );
+    }
+
+    /// Pinned current behavior: the /12*12 normalization truncates for
+    /// Monthly (months=1, multiplier=1): 2900 / 12 = 241, x12 = 2892 -
+    /// an 8-cent undercharge vs the listed 2900.
+    #[test]
+    fn test_monthly_price_pins_truncation() {
+        let cfg = PriceConfig::new(PlanTier::Pro, BillingCycle::Monthly);
+        assert_eq!(
+            cfg.unit_amount_cents, 2_892,
+            "monthly truncates through /12*12: 2900 -> 2892 (customer \
+             -favoring undercharge) - pinned, see ROADMAP Part 5"
+        );
+    }
+
+    /// Idempotence at multiplier = 1, months = 12 (the only shape where
+    /// the chain is exact): annual at list with no multiplier must be
+    /// exactly list * 12.
+    #[test]
+    fn test_price_chain_is_exact_only_for_divisible_shapes() {
+        let base = PlanTier::Team.price_cents(); // 9900: 9900*12/12 = 9900 exact
+        let cfg = PriceConfig::new(PlanTier::Team, BillingCycle::Annual);
+        assert_eq!(
+            cfg.unit_amount_cents,
+            base * 12,
+            "9900 is divisible by 12 only via *months: annual Team = \
+             118800, exact by the months factor, not by the chain"
+        );
+    }
+
     #[test]
     fn test_plan_tier_properties() {
         assert_eq!(PlanTier::Free.price_cents(), 0);
