@@ -95,14 +95,25 @@ pub struct SkillDoc {
 /// Build context for `goal` from the repo and the user's skill roots.
 #[must_use]
 pub fn build(repo_root: &Path, goal: &str) -> LoopContext {
-    build_with_roots(repo_root, goal, &skill_roots(repo_root))
+    let global = std::env::var_os("HOME")
+        .map(|h| PathBuf::from(h).join(".config/opencode/AGENTS.md"));
+    build_with_roots(repo_root, goal, &skill_roots(repo_root), global.as_deref())
 }
 
 /// Build context from explicit skill roots (tests inject these so results
 /// never depend on what is installed on the host).
 #[must_use]
-pub fn build_with_roots(repo_root: &Path, goal: &str, roots: &[PathBuf]) -> LoopContext {
-    let instructions = project_instructions(repo_root);
+pub fn build_with_roots(
+    repo_root: &Path,
+    goal: &str,
+    roots: &[PathBuf],
+    global: Option<&Path>,
+) -> LoopContext {
+    let instructions = project_instructions(repo_root, global);
+    // The global estate discipline layer (~/.config/opencode/AGENTS.md):
+    // context discipline, dogfood-first, estate data standard, compute
+    // offloading. The repo conventions stay first; the global layer fills
+    // the remaining instruction budget.
     let goal_tokens = tokens(goal);
 
     let mut docs = Vec::new();
@@ -122,7 +133,7 @@ pub fn build_with_roots(repo_root: &Path, goal: &str, roots: &[PathBuf]) -> Loop
     scored.truncate(MAX_SKILLS);
 
     let mut block = String::new();
-    if let Some((file, body)) = &instructions {
+    for (file, body) in &instructions {
         block.push_str("## Project instructions (");
         block.push_str(file);
         block.push_str(")\n");
@@ -149,8 +160,9 @@ pub fn build_with_roots(repo_root: &Path, goal: &str, roots: &[PathBuf]) -> Loop
     LoopContext {
         block,
         instructions_chars: instructions
-            .as_ref()
-            .map_or(0, |(_, body)| body.chars().count()),
+            .iter()
+            .map(|(_, body)| body.chars().count())
+            .sum(),
         skills: scored.into_iter().map(|(_, d)| d.name).collect(),
     }
 }
@@ -172,16 +184,28 @@ pub fn skill_roots(repo_root: &Path) -> Vec<PathBuf> {
 }
 
 /// Repo conventions: `AGENTS.md`, else `CLAUDE.md`, else nothing.
-fn project_instructions(repo_root: &Path) -> Option<(String, String)> {
+fn project_instructions(repo_root: &Path, global: Option<&Path>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
     for name in ["AGENTS.md", "CLAUDE.md"] {
         let path = repo_root.join(name);
         if let Ok(body) = std::fs::read_to_string(&path) {
             if !body.trim().is_empty() {
-                return Some((name.to_string(), body));
+                out.push((name.to_string(), body));
+                break;
             }
         }
     }
-    None
+    // The global estate discipline layer: context economy, dogfood-first,
+    // the estate data standard, compute offloading. Repo conventions stay
+    // first; the global layer fills the remaining instruction budget.
+    if let Some(global) = global {
+        if let Ok(body) = std::fs::read_to_string(global) {
+            if !body.trim().is_empty() {
+                out.push((global.display().to_string(), body));
+            }
+        }
+    }
+    out
 }
 
 /// Parse every `SKILL.md` (or flat `*.md`) directly under `root`.
@@ -358,7 +382,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         write(&tmp.path().join("AGENTS.md"), "# Rules\nNo unwraps.\n");
         write(&tmp.path().join("CLAUDE.md"), "# Wrong file\n");
-        let ctx = build_with_roots(tmp.path(), "do a thing", &[]);
+        let ctx = build_with_roots(tmp.path(), "do a thing", &[], None);
         assert!(ctx.block.contains("No unwraps."));
         assert!(!ctx.block.contains("Wrong file"));
         assert!(ctx.instructions_chars > 0);
@@ -379,7 +403,7 @@ mod tests {
         );
         let goal = "Add unit tests for tool dispatch edge cases; a path escaping the \
                     workspace root must be rejected";
-        let ctx = build_with_roots(tmp.path(), goal, &[skills.clone()]);
+        let ctx = build_with_roots(tmp.path(), goal, &[skills.clone()], None);
         assert_eq!(ctx.skills, vec!["estate-rigor-loop"]);
         assert!(ctx.block.contains("State a hypothesis"));
         assert!(!ctx.block.contains("SEO body"));
@@ -394,9 +418,12 @@ mod tests {
             tmp.path(),
             "bump the serde version in Cargo.toml",
             &[skills],
+            None,
         );
         assert!(ctx.skills.is_empty());
-        assert!(ctx.block.is_empty());
+        if !ctx.block.is_empty() {
+            panic!("DEBUG block: {}", ctx.block);
+        }
     }
 
     #[test]
@@ -432,7 +459,7 @@ mod tests {
             &skills.join("big/SKILL.md"),
             &format!("---\nname: big-tool-skill\ndescription: tool dispatch helper\n---\n{long}\n"),
         );
-        let ctx = build_with_roots(tmp.path(), "tool dispatch helper", &[skills]);
+        let ctx = build_with_roots(tmp.path(), "tool dispatch helper", &[skills], None);
         assert!(ctx.block.chars().count() <= MAX_CONTEXT_CHARS + 32);
         assert!(ctx.block.contains("(truncated)"));
     }
@@ -440,7 +467,7 @@ mod tests {
     #[test]
     fn missing_everything_is_empty() {
         let tmp = tempfile::tempdir().unwrap();
-        let ctx = build_with_roots(tmp.path(), "anything", &[tmp.path().join("nope")]);
+        let ctx = build_with_roots(tmp.path(), "anything", &[tmp.path().join("nope")], None);
         assert!(ctx.is_empty());
         assert_eq!(ctx.summary(), "none");
     }
