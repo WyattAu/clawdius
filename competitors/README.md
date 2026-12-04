@@ -4,21 +4,21 @@ Structured competitive analysis of engineering organizations we benchmark
 against: FAANG-grade code quality, HFT/MFT/LFT trading firms, defence-grade
 software, and the services layer around them.
 
-| Directory | Domain | Grade | Status |
-|---|---|---|---|
-| [`jane-street/`](jane-street/) | HFT (prop trading) | A− | agent draft, unverified claims marked |
-| [`palantir/`](palantir/) | Defence software | A | agent draft, unverified claims marked |
-| [`anduril/`](anduril/) | Defence software & autonomous systems | B | agent draft, unverified claims marked |
-| [`citadel-securities/`](citadel-securities/) | HFT (market making) | B | agent draft, unverified claims marked |
+| Directory | Domain | Tier | Grade | Status |
+|---|---|---|---|---|
+| [`jane-street/`](jane-street/) | HFT (prop trading) | T3 edge + T2 risk | A− | agent draft, unverified claims marked |
+| [`palantir/`](palantir/) | Defence software | T2 governed | A | agent draft, unverified claims marked |
+| [`anduril/`](anduril/) | Defence software & autonomous systems | T3 autonomy | B | agent draft, unverified claims marked |
+| [`citadel-securities/`](citadel-securities/) | HFT (market making) | T3 execution | B | agent draft, unverified claims marked |
 
 ## Master comparison table
 
-| Competitor | Domain | Code quality grade | Testing rigor | Latency focus | Security posture | OSS footprint |
-|---|---|---|---|---|---|---|
-| Jane Street | HFT | A− | Heavy (property tests, simulated live) | Extreme (µs budgets, OCaml/FP-first) | Strong, pragmatic | Significant (OCaml ecosystem) |
-| Palantir | Defence | A | Accreditation-driven governance (ATO cycles) | Low (correctness > speed) | Extreme (IL5/IL6, FedRAMP) | Moderate (build tooling) |
-| Anduril | Defence | B | SITL/HITL simulation-first, hardware-in-loop | Medium (autonomy software) | Extreme (classified programs) | Moderate (LLM tooling) |
-| Citadel Securities | HFT (market making) | B | Elite operational/capacity engineering | Extreme (µs-class wholesale market making) | Strong (regulatory pressure post-GameStop) | Low (proprietary) |
+| Competitor | Domain | Tier | Code quality grade | Testing rigor | Constraint space | Latency focus | Security posture | OSS footprint |
+|---|---|---|---|---|---|---|---|---|
+| Jane Street | HFT | T3 edge + T2 risk | A− | Heavy (property tests, simulated live) | µs budgets; GC core + non-GC edge; FP types as risk control | Extreme (predictability over raw µs) | Strong, pragmatic | Significant (OCaml ecosystem) |
+| Palantir | Defence | T2 governed | A | Accreditation-driven governance (ATO cycles) | Provenance-complete dataflow; accreditation boundaries | Low (correctness > speed) | Extreme (IL5/IL6, FedRAMP) | Moderate (build tooling) |
+| Anduril | Defence | T3 autonomy | B | SITL/HITL simulation-first, hardware-in-loop | Edge compute constraints; real-time autonomy budgets | Medium (autonomy software) | Extreme (classified programs) | Moderate (LLM tooling) |
+| Citadel Securities | HFT (market making) | T3 execution | B | Elite operational/capacity engineering | µs-class wholesale; low-latency feeds; risk-limit enforcement | Extreme (µs-class wholesale market making) | Strong (regulatory pressure post-GameStop) | Low (proprietary) |
 
 ## Session contract
 

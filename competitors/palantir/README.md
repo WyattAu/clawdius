@@ -15,6 +15,11 @@ national-security accreditation standards, at commercial scale and speed.
 classified environments on commercial release cadences — the exact
 tension (rigor vs speed) this analysis benchmarks.
 
+**Execution tier (v2)**: T2 governed (control plane, risk, provenance
+systems) — correctness over latency; the constraint space is the
+accreditation boundary itself (IL5/IL6 enclaves, provenance-complete
+dataflow) rather than tick-to-trade budgets.
+
 ## Scale
 
 - Revenue ~$2.9B (2024), government segment ~55%.

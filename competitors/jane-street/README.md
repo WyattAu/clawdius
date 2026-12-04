@@ -17,6 +17,12 @@ academic-style engineering review coexist with extreme commercial
 performance — and that a trading firm can sustain a world-class OSS
 ecosystem.
 
+**Execution tier (v2)**: T3 edge (FPGA feed handlers) + T3 software
+decisions (OCaml, colocated) + T2 risk layer. **Constraint space**:
+microsecond-class tick-to-trade with predictability over raw latency;
+GC-managed OCaml core with the non-GC boundary at the hardware edge;
+FP type system as the primary overflow/invariant control.
+
 ## Scale
 
 - ~$50B+ net trading income 2024 (reportedly), ETF volume in the
