@@ -111,3 +111,12 @@ reference consumer (`clawdius-gateway/src/chat_state.rs`).
   gate on tests, promote champions. Fleet variant: dispatch via `fleet work`.
   Full flags: `clawdius evolve --help`. Engine internals: `crates/clawdius-core/src/evolution/`.
 - **Site SEO/AEO**: use the crawlkit loop (see global AGENTS.md) — crawl → compare → report.
+
+## Gateway builds MUST include the telegram feature
+
+`cargo build --release -p clawdius-gateway --features telegram` — the
+telegram adapter is compile-time; a binary built without it silently
+skips the adapter (a single WARN, easy to miss) and the bot goes dark
+while the process looks healthy. The live deploy at
+`~/.local/bin/clawdius-gateway` must always come from a
+telegram-featured build.
