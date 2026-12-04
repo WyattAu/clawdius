@@ -44,7 +44,7 @@
 //! use clawdius_core::datafmt;
 //! use serde::{Deserialize, Serialize};
 //!
-//! #[derive(Serialize, Deserialize, PartialEq)]
+//! #[derive(Serialize, Deserialize, PartialEq, Debug)]
 //! struct MyState { lanes: u32 }
 //!
 //! let path = std::env::temp_dir().join("datafmt-doc-example.json");
