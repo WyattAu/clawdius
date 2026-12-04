@@ -1,5 +1,13 @@
 # Master Competitive Analysis: Clawdius vs. The Field
 
+> **Live successor:** company-level competitive intelligence moved to
+> [WyattAu/competitive-intel](https://github.com/WyattAu/competitive-intel)
+> — one directory per company, reusable angle lenses (identity,
+> architecture, code-quality, verification-environments,
+> constraint-space, security, markets, services), agent-dispatchable
+> via `clawdius fleet work . <slug>`. This document remains as the
+> v3.0 roadmap-era requirements snapshot.
+
 **Date:** 2026-04-23  
 **Analyst:** Nexus (Principal Systems Architect)  
 **Scope:** 8 competitor repositories, implementation-level deep-dives  
