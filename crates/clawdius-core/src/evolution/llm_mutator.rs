@@ -60,7 +60,27 @@ pub struct LlmMutator {
     sampler: PromptSampler,
     governor: Option<Arc<ResourceGovernor>>,
     model_key: String,
-    rt: tokio::runtime::Runtime,
+    /// Handle to the shared process runtime — a Handle does not own the
+    /// Runtime, so dropping the mutator (even inside an outer runtime's
+    /// async context, clawdius#159) never drops a runtime.
+    rt: tokio::runtime::Handle,
+}
+
+/// Process-wide runtime for sync callers that must block on async LLM
+/// calls. clawdius#159: an owned `Runtime` dropped at the end of the
+/// evolve scope panicked when the CLI already ran inside an outer
+/// runtime's async context — a shared static never drops there.
+static MUTATOR_RT: std::sync::LazyLock<tokio::runtime::Runtime> =
+    std::sync::LazyLock::new(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .expect("evolution mutator runtime")
+    });
+
+#[must_use]
+pub fn mutator_runtime_handle() -> tokio::runtime::Handle {
+    MUTATOR_RT.handle().clone()
 }
 
 impl LlmMutator {
@@ -72,7 +92,7 @@ impl LlmMutator {
             sampler: PromptSampler::new(config),
             governor: None,
             model_key: String::new(),
-            rt: tokio::runtime::Runtime::new().expect("evolution mutator runtime"),
+            rt: mutator_runtime_handle(),
         }
     }
 
@@ -203,6 +223,21 @@ mod tests {
             _Config::default(),
         );
         (m, client)
+    }
+
+    /// clawdius#159 regression: the mutator used to own a Runtime whose
+    /// drop panicked inside the CLI's outer runtime context.
+    #[test]
+    fn drop_inside_runtime_context_does_not_panic() {
+        let outer = tokio::runtime::Runtime::new().unwrap();
+        outer.block_on(async {
+            let client = FakeLlm::new(vec![]);
+            let m = LlmMutator::new(
+                Arc::clone(&client) as Arc<dyn LlmClient>,
+                _Config::default(),
+            );
+            drop(m); // Handle-only drop: no runtime teardown here
+        });
     }
 
     #[test]
