@@ -17,7 +17,8 @@
           "sources.md"
         ],
         "status": "agent-draft",
-        "updated_at": "2026-11-30T18:15:00Z"
+        "updated_at": "2026-11-30T18:15:00Z",
+        "tier": "T3 edge + T2 risk"
       },
       "palantir": {
         "domain": "defence",
@@ -30,7 +31,8 @@
           "sources.md"
         ],
         "status": "agent-draft",
-        "updated_at": "2026-11-30T18:15:00Z"
+        "updated_at": "2026-11-30T18:15:00Z",
+        "tier": "T2 governed"
       },
       "anduril": {
         "domain": "defence",
@@ -43,7 +45,8 @@
           "sources.md"
         ],
         "status": "agent-draft",
-        "updated_at": "2026-12-01T12:20:33Z"
+        "updated_at": "2026-12-01T12:20:33Z",
+        "tier": "T3 autonomy"
       },
       "citadel-securities": {
         "domain": "HFT",
@@ -57,10 +60,11 @@
           "sources.md"
         ],
         "status": "agent-draft",
-        "updated_at": "2026-11-30T22:00:00Z"
+        "updated_at": "2026-11-30T22:00:00Z",
+        "tier": "T3 execution"
       }
     },
     "schema": "_SCHEMA.md",
-    "schema_version": 1
+    "schema_version": 2
   }
 }

@@ -14,8 +14,14 @@ machine-readable index (`index.json`, estate.data v1 envelope).
 1. Dispatch: `clawdius fleet work . <competitor-slug> -- 'Read
    competitors/_SCHEMA.md and AGENTS.md. Create competitors/<slug>/
    per the schema: README.md, architecture.md, code-quality.md,
-   services.md, sources.md (trading.md if trading-relevant). Cite
-   sources with access dates. Mark unverified claims. End
+   services.md, sources.md (trading.md if trading-relevant). Apply the
+   v2 quant-engineering dimensions: classify the execution tier
+   (T1 research / T2 control-plane / T3 hot-path), analyze the
+   constraint space (latency/determinism budget, memory & lifecycle,
+   numeric representation), split verification evidence by environment
+   (ideal / dirty-machine / hardware-realistic), and look for
+   zero-cost verification (do they audit compiler/synthesis output?).
+   Cite sources with access dates. Mark unverified claims. End
    code-quality.md with a GRADE line. Update README.md comparison
    table and index.json.'`
 2. Review gate: the dispatcher reads the diff. Unverified claims
