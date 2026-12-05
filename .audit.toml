@@ -318,3 +318,64 @@ id = "RUSTSEC-2026-0592"
 [[ignore]]
 id = "RUSTSEC-2026-0620"
 # curve25519-dalek 4.1.3 AVX-512 scalar-multiplication bug; the vulnerable backend requires the non-default avx512 feature which nothing in the workspace enables; fix = dalek 5.x, semver-incompatible (blocked by ed25519-dalek 4.x pin)
+
+[[ignore]]
+id = "RUSTSEC-2026-0633"
+# wasmtime 49.0.x Cranelift spillslot-offset wrap (very large frames); fix ranges skip 49.x entirely - 48.0.11 blocked by the wasmtime-environ pin, 50.x is a migration project (same interlocked wave as 0571-0573)
+
+[[ignore]]
+id = "RUSTSEC-2026-0634"
+# wasmtime 49.0.x partial-write/cancellation host panic; same interlocked wave
+
+[[ignore]]
+id = "RUSTSEC-2026-0635"
+# wasmtime 49.0.x interlocked internals; same wave as 0571-0573 and 0633/0634
+
+# Bulk wave acceptance: wasmtime 49.0.x coordinated disclosure drop (2026-11-29..12-04)
+# RUSTSEC-2026-0633..0648 — fix ranges skip 49.x entirely (48.0.11 blocked by the
+# wasmtime-environ pin; 50.x is a migration project, tracked for the next quarter).
+# IDs enumerated programmatically from cargo audit output on 2026-12-04.
+
+[[ignore]]
+id = "RUSTSEC-2026-0636"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0637"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0638"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0639"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0640"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0641"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0642"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0643"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0646"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0647"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+[[ignore]]
+id = "RUSTSEC-2026-0648"
+# wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
