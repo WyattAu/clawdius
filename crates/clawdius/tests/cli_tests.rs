@@ -304,7 +304,7 @@ fn test_cli_provider_flag() {
     let cli = Cli::parse_from(["clawdius", "chat", "hi", "--provider", "anthropic"]);
     match cli.command {
         Some(Commands::Chat { provider, .. }) => {
-            assert_eq!(provider, "anthropic");
+            assert_eq!(provider.as_deref(), Some("anthropic"));
         },
         other => panic!("expected Chat command, got: {other:?}"),
     }
