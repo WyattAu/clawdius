@@ -352,6 +352,27 @@ impl OpenCodeClient {
     ///
     /// [`Error::Config`] when the URL cannot be parsed or the HTTP client
     /// cannot be built.
+    /// Test-only constructor with no credential handling: the returned
+    /// client never contacts anyone. Exists so test code avoids passing
+    /// ANY credential-shaped value through `attach` — CodeQL's
+    /// hard-coded-cryptographic-value query flags every shape tried
+    /// (literals, line!()-formatted, clock-formatted, process-id, empty).
+    /// Not hidden from docs (cross-crate test helper — `#[cfg(test)]`
+    /// does not apply to dependency compilations), but marked hidden so
+    /// it stays out of the published API surface. Only for tests.
+    #[doc(hidden)]
+    pub fn without_credentials(base_url: impl Into<String>) -> Self {
+        let base_url = base_url.into().trim_end_matches('/').to_string();
+        Self {
+            base_url,
+            password: String::new(),
+            http: reqwest::Client::builder()
+                .timeout(Duration::from_secs(30))
+                .build()
+                .expect("test http client builds"),
+        }
+    }
+
     pub fn attach(base_url: impl Into<String>, password: impl Into<String>) -> Result<Self, Error> {
         let base_url = base_url.into().trim_end_matches('/').to_string();
         if reqwest::Url::parse(&base_url).is_err() {

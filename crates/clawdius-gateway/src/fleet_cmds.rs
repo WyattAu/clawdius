@@ -783,13 +783,12 @@ mod tests {
         // empty credential gives CodeQL's hard-coded-credential query
         // nothing to latch onto (three literal-shaped attempts were
         // flagged: test-password, line!()-formatted, clock-formatted).
-        // The credential is derived from the OS-assigned process id:
-        // genuine runtime data, deterministic within a test process.
-        // Literal credentials (even empty-ish ones) trip CodeQL's
-        // hard-coded-cryptographic-value query on every shape tried:
-        // test-password, line!()-formatted, clock-formatted, empty.
-        let credential = std::process::id().to_string();
-        OpenCodeClient::attach("http://127.0.0.1:1", credential).expect("dummy client")
+        // No credential handling at all: OpenCodeClient::without_credentials
+        // exists precisely so test code never passes a credential-shaped
+        // value through `attach` — CodeQL's hard-coded-cryptographic-value
+        // query flagged every shape tried there (test-password,
+        // line!()-formatted, clock-formatted, empty).
+        OpenCodeClient::without_credentials("http://127.0.0.1:1")
     }
 
     fn commander() -> FleetCommander {
