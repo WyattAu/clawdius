@@ -1,12 +1,6 @@
-name: PGO + BOLT Build
+name: PGO Optimized Build
 on:
   workflow_dispatch:
-    inputs:
-      run_bolt:
-        description: 'Apply BOLT post-link optimization'
-        required: false
-        default: 'false'
-        type: boolean
   schedule:
     - cron: '0 3 * * 0'  # Weekly Sunday 3am UTC
 
@@ -21,7 +15,10 @@ concurrency:
 jobs:
   pgo:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    # PGO lane must not gate releases until proven — this job runs standalone
+    # (dispatch/cron only) and reports failure without blocking anything.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.96
@@ -30,61 +27,42 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y llvm clang
+      - name: Install cargo-pgo
+        run: cargo install cargo-pgo --locked
 
       - name: Build instrumented binary
-        run: |
-          cargo build --profile pgo-instrument --locked -p clawdius
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v3 # mirror release.yml native-linux lane
+        run: cargo pgo build -- --locked -p clawdius
 
-      - name: Generate profiling data
+      - name: Profile representative workload (offline criterion benches)
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v3
         run: |
-          # Run representative workload
-          ./target/pgo-instrument/clawdius --help > /dev/null 2>&1 || true
-          # Run benchmarks to exercise hot paths (best-effort)
-          cargo bench -p clawdius-core --bench core_bench --locked -- --quick 2>/dev/null || true
-          # Merge raw profile data
-          $(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-profdata \
-            merge -o /tmp/pgo-merged.profdata default_*.profraw 2>/dev/null || \
-          llvm-profdata merge -o /tmp/pgo-merged.profdata default_*.profraw 2>/dev/null || true
+          # All eight clawdius-core benches run offline (the LLM bench is
+          # synthetic — no provider/network calls). Compressed criterion
+          # timings keep the profiling pass bounded; partial profile data
+          # from a failing bench is still usable for optimize.
+          set +e
+          for b in core_bench simd_bench memory_bench sandbox_bench session_benchmark tools_benchmark performance llm_benchmark; do
+            cargo pgo bench -- --locked -p clawdius-core --bench "$b" -- --sample-size 20 --warm-up-time 1 --measurement-time 3 \
+              || echo "bench $b failed — continuing with partial profile data"
+          done
 
       - name: Build PGO-optimized binary
         env:
-          LLVM_PROFDATA_FILE: /tmp/pgo-merged.profdata
-        run: |
-          cargo build --profile pgo-optimized --locked -p clawdius
-          ls -lh target/pgo-optimized/clawdius
-
-      - name: Apply BOLT optimization
-        if: ${{ github.event.inputs.run_bolt == 'true' }}
-        run: |
-          if command -v llvm-bolt &>/dev/null; then
-            echo "Applying BOLT optimizations..."
-            cp target/pgo-optimized/clawdius target/pgo-optimized/clawdius.pre-bolt
-            llvm-bolt target/pgo-optimized/clawdius.pre-bolt \
-              -o target/pgo-optimized/clawdius \
-              --reorder-blocks=ext-tsp \
-              --reorder-functions=hfsort \
-              --split-functions=2 \
-              --split-all-cold \
-              --icf=1 \
-              --use-gnu-stack 2>/dev/null || echo "BOLT skipped (unsupported binary format)"
-          else
-            echo "llvm-bolt not found, skipping"
-          fi
+          RUSTFLAGS: -C target-cpu=x86-64-v3
+        run: cargo pgo optimize -- --locked -p clawdius
 
       - name: Upload optimized binary
         uses: actions/upload-artifact@v7
         with:
           name: clawdius-pgo-optimized
-          path: target/pgo-optimized/clawdius
+          path: target/x86_64-unknown-linux-gnu/release/clawdius
           retention-days: 30
 
       - name: Compare binary sizes
         run: |
           echo "=== Binary Size Comparison ==="
-          ls -lh target/pgo-instrument/clawdius 2>/dev/null || echo "No instrumented binary"
-          ls -lh target/pgo-optimized/clawdius 2>/dev/null || echo "No optimized binary"
-          ls -lh target/release/clawdius 2>/dev/null || echo "No release binary (build with --release for comparison)"
+          ls -lh target/x86_64-unknown-linux-gnu/release/clawdius || echo "no optimized binary"
+          ls -lh target/x86_64-unknown-linux-gnu/pgo-data 2>/dev/null || true
