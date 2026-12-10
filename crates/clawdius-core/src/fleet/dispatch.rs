@@ -264,6 +264,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root,
             default_timeout: Duration::from_secs(30),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         });
         let mut ex = FleetExecutor::new(FleetRouter::new(), driver, cap);
         for r in repos {
@@ -321,6 +322,7 @@ mod tests {
                 repo: repo.clone(),
                 worktree_root: repo.join(".fleet-worktrees"),
                 default_timeout: Duration::from_secs(5),
+                load_gate: crate::orchestrator::LoadGate::disabled(),
             }),
             2,
         );
