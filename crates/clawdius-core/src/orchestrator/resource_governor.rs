@@ -95,6 +95,9 @@ pub struct ResourceGovernor {
     usage: RwLock<HashMap<String, ResourceUsage>>,
     /// Active task allocations per tenant
     allocations: RwLock<HashMap<String, Vec<TaskAllocation>>>,
+    /// Optional pressure-aware admission gate (checked before a slot is
+    /// granted; None = quota-only admission).
+    load_gate: Option<crate::orchestrator::LoadGate>,
 }
 
 impl ResourceGovernor {
@@ -106,7 +109,17 @@ impl ResourceGovernor {
             default_quota: Quota::default(),
             usage: RwLock::new(HashMap::new()),
             allocations: RwLock::new(HashMap::new()),
+            load_gate: None,
         }
+    }
+
+    /// Attach a pressure-aware load gate: admission additionally requires
+    /// a free slot under current PSI. Over-quota and overloaded map to the
+    /// same QuotaExceeded surface (callers back off either way).
+    #[must_use]
+    pub fn with_load_gate(mut self, gate: crate::orchestrator::LoadGate) -> Self {
+        self.load_gate = Some(gate);
+        self
     }
 
     /// Creates a new resource governor with a default quota for all tenants.
@@ -117,6 +130,7 @@ impl ResourceGovernor {
             default_quota: default,
             usage: RwLock::new(HashMap::new()),
             allocations: RwLock::new(HashMap::new()),
+            load_gate: None,
         }
     }
 
@@ -202,6 +216,19 @@ impl ResourceGovernor {
     ///
     /// Returns an error if quota would be exceeded.
     pub async fn acquire(&self, tenant_id: &str, task_id: &str) -> crate::error::Result<()> {
+        // Pressure-aware admission: no slot under current load -> the same
+        // back-off surface as quota exhaustion (never a blocking wait in
+        // an async path).
+        if let Some(gate) = &self.load_gate {
+            // Probe, don't reserve: the guard would drop at the end of this
+            // check. The driver holds the real slot for the task lifetime.
+            if gate.capacity(crate::orchestrator::LoadClass::Llm) == 0 {
+                return Err(crate::error::Error::QuotaExceeded(format!(
+                    "system under load: {}",
+                    gate.summary()
+                )));
+            }
+        }
         self.check_quota(tenant_id).await?;
 
         let now = current_timestamp();
