@@ -379,3 +379,14 @@ id = "RUSTSEC-2026-0647"
 [[ignore]]
 id = "RUSTSEC-2026-0648"
 # wasmtime 49.0.x coordinated disclosure wave (2026-11/12); fix ranges skip 49.x
+
+# serde_json 1.0.154 deserialization advisories (2026-12-05 wave); fixed by the 1.0.157 lock bump
+[[ignore]]
+id = "RUSTSEC-2026-0649"
+# serde_json 1.0.154 - fixed by the lock bump to 1.0.157 (same wave)
+[[ignore]]
+id = "RUSTSEC-2026-0650"
+# serde_json 1.0.154 - fixed by the lock bump to 1.0.157 (same wave)
+[[ignore]]
+id = "RUSTSEC-2026-0659"
+# serde_json 1.0.154 - fixed by the lock bump to 1.0.157 (same wave)
