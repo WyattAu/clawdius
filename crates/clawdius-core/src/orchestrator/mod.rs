@@ -44,12 +44,14 @@ use tokio::sync::RwLock;
 use tracing::{info, warn};
 
 pub mod fallback;
+pub mod load_gate;
 pub mod pipeline;
 pub mod queue;
 pub mod resource_governor;
 pub mod worker;
 
 // Re-exports
+pub use load_gate::{LoadClass, LoadGate, SlotGuard};
 #[cfg(feature = "redis-queue")]
 pub use queue::RedisTaskQueue;
 pub use queue::{InMemoryTaskQueue, TaskQueue};
