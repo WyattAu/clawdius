@@ -246,6 +246,7 @@ jobs:
   security-gate:
     name: Security Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [audit, deny, secrets, sast, security-tests, fuzz]
     if: always()
     steps:
