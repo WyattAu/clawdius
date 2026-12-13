@@ -446,28 +446,44 @@ jobs:
         # cargo hakari publish temporarily strips the workspace-hack
         # dependency (local-only, not on crates.io) and restores it after.
         # --locked is dropped: the temporary strip rewrites Cargo.lock.
-        run: cargo hakari publish -p clawdius-unsafe -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius-unsafe -- --token ${CRATES_IO_TOKEN}
 
       - name: Publish clawdius-core (library)
-        run: cargo hakari publish -p clawdius-core -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius-core -- --token ${CRATES_IO_TOKEN}
       
       - name: Publish clawdius-plugin-sdk (plugin SDK)
-        run: cargo hakari publish -p clawdius-plugin-sdk -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius-plugin-sdk -- --token ${CRATES_IO_TOKEN}
       
       - name: Publish clawdius-lsp (LSP server)
-        run: cargo hakari publish -p clawdius-lsp -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius-lsp -- --token ${CRATES_IO_TOKEN}
       
       - name: Publish clawdius-gateway (messaging)
-        run: cargo hakari publish -p clawdius-gateway -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius-gateway -- --token ${CRATES_IO_TOKEN}
       
       - name: Publish clawdius-mcp (MCP server)
-        run: cargo hakari publish -p clawdius-mcp -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius-mcp -- --token ${CRATES_IO_TOKEN}
       
       - name: Publish clawdius-code (VSCode helper)
-        run: cargo hakari publish -p clawdius-code -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius-code -- --token ${CRATES_IO_TOKEN}
       
       - name: Publish clawdius (CLI)
-        run: cargo hakari publish -p clawdius -- --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: cargo hakari publish -p clawdius -- --token ${CRATES_IO_TOKEN}
 
   notify:
     name: Notify
