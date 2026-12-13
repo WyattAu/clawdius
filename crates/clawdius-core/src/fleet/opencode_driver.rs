@@ -106,6 +106,8 @@ pub struct OpencodeDriver {
     pub worktree_root: PathBuf,
     /// Default timeout when a task doesn't set one.
     pub default_timeout: Duration,
+    /// Pressure-aware admission gate (PSI). Disabled in tests.
+    pub load_gate: crate::orchestrator::LoadGate,
 }
 
 impl OpencodeDriver {
@@ -120,7 +122,16 @@ impl OpencodeDriver {
             worktree_root: repo.join(".fleet-worktrees"),
             repo,
             default_timeout: Duration::from_secs(15 * 60),
+            load_gate: crate::orchestrator::LoadGate::from_env(),
         }
+    }
+
+    /// Override the load gate (tests pass a disabled gate so the suite
+    /// never blocks on the host's real PSI).
+    #[must_use]
+    pub fn with_load_gate(mut self, gate: crate::orchestrator::LoadGate) -> Self {
+        self.load_gate = gate;
+        self
     }
 
     /// Ensure the task's worktree exists and return its path.
@@ -284,6 +295,25 @@ impl OpencodeDriver {
         timeout: Duration,
     ) -> Result<DriverReport, crate::Error> {
         let start = Instant::now();
+
+        // Pressure-aware admission: the gate owns the wait (PSI-based),
+        // bounded by the task timeout (at most 10 minutes). The agent
+        // submitted the task and stopped; this is the scheduler's
+        // decision point, not a poll loop.
+        let _slot = self
+            .load_gate
+            .wait_admit(
+                crate::orchestrator::LoadClass::Build,
+                timeout.min(Duration::from_secs(600)),
+            )
+            .ok_or_else(|| {
+                crate::Error::Llm(format!(
+                    "load gate: task `{slug}` could not be admitted within {:?} ({})",
+                    timeout.min(Duration::from_secs(600)),
+                    self.load_gate.summary()
+                ))
+            })?;
+
         let mut cmd = Command::new(&self.bin);
         cmd.current_dir(workdir)
             .arg("run")
@@ -612,6 +642,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root: repo.join(".fleet-worktrees"),
             default_timeout: Duration::from_secs(10),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         };
         let report = driver.run(&task("fix-tests", "fix it")).unwrap();
         assert!(report.ok);
@@ -648,6 +679,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root: repo.join(".fleet-worktrees"),
             default_timeout: Duration::from_secs(10),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         };
         let workdir = driver.prepare_worktree("cont").unwrap();
         let report = driver
@@ -670,7 +702,8 @@ mod tests {
     fn worktree_prepare_is_idempotent() {
         let dir = tempfile::tempdir().unwrap();
         let repo = temp_git_repo(&dir);
-        let driver = OpencodeDriver::new(&repo);
+        let driver =
+            OpencodeDriver::new(&repo).with_load_gate(crate::orchestrator::LoadGate::disabled());
         let p1 = driver.prepare_worktree("slug-a").unwrap();
         let p2 = driver.prepare_worktree("slug-a").unwrap();
         assert_eq!(p1, p2);
@@ -688,6 +721,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root: repo.join(".fleet-worktrees"),
             default_timeout: Duration::from_secs(30),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         };
         let mut t = task("slow", "never finishes");
         t.timeout = Duration::from_millis(300);
@@ -705,6 +739,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root: repo.join(".fleet-worktrees"),
             default_timeout: Duration::from_secs(10),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         };
         let wt = driver.prepare_worktree("feat").unwrap();
         std::fs::write(wt.join("g.txt"), "work").unwrap();
@@ -736,6 +771,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root: repo.join(".fleet-worktrees"),
             default_timeout: Duration::from_secs(10),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         };
         driver.prepare_worktree("feat").unwrap();
 
@@ -785,6 +821,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root: repo.join(".fleet-worktrees"),
             default_timeout: Duration::from_secs(10),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         };
         let wt = driver.prepare_worktree("gone").unwrap();
         assert!(wt.is_dir());
@@ -816,6 +853,7 @@ mod tests {
             repo: repo.clone(),
             worktree_root: repo.join(".fleet-worktrees"),
             default_timeout: Duration::from_secs(10),
+            load_gate: crate::orchestrator::LoadGate::disabled(),
         };
         // Commit something on the fleet branch so the push has content.
         let wt = driver.prepare_worktree("pub").unwrap();
