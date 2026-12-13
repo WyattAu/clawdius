@@ -21,6 +21,9 @@ concurrency:
 #   - Messaging routing: <1ms P99
 #   - Regression threshold: >15% slowdown fails CI on PRs
 
+permissions:
+  contents: read
+
 jobs:
   benchmark:
     name: Benchmark

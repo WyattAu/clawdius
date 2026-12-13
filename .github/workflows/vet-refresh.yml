@@ -40,6 +40,9 @@ env:
 jobs:
   refresh-imports:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
