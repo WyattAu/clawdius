@@ -23,59 +23,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rust-ci:
-    name: Rust CI
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Verify lib.rs integrity
-        run: bash scripts/check_librs.sh
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@1.96
-        with:
-          components: rustfmt, clippy
-
-      - name: Install protoc
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
-
-      - name: Cache Rust artifacts
-        uses: Swatinem/rust-cache@v2
-
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings -A missing_docs
-
-      - name: Test lib
-        run: cargo test --workspace --lib --locked
-
-      - name: Test integration
-        # The `integration` target includes `integration/rpc_communication.rs`,
-        # which imports `clawdius_core::rpc` -- a module gated behind the `rpc`
-        # feature. Running the step without `--features rpc` therefore failed to
-        # COMPILE, in every job that ran it, with
-        #   error[E0432]: unresolved import `clawdius_core::rpc`
-        # The gate was not reporting a test failure; it was not building. protoc
-        # is installed above, which this target's build script needs.
-        run: cargo test --workspace --test integration --features rpc --locked
-
-      - name: Install cargo-deny
-        run: cargo install cargo-deny --locked
-
-      - name: Deny
-        run: cargo deny check -A advisory-not-detected
-
-      - name: Check all-features compile
-        run: cargo check --workspace --all-features --locked
-        continue-on-error: true  # Rust 1.96 CI: rpc module may fail due to protoc/prost version mismatch
-
-      # Release build is handled by release.yml workflow.
-      # CI already verifies compilation via clippy, test, and check --workspace --all-features.
+  gate:
+    # CI-CORE C1: fmt/clippy/test from the shared kit (was `rust-ci`).
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
 
   semver:
     name: Semver Check
@@ -178,7 +128,6 @@ jobs:
     name: Publish Dry Run (clawdius-core)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
     steps:
       - uses: actions/checkout@v7
 
@@ -255,7 +204,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: github.event_name == 'schedule'
-    env:
     steps:
       - uses: actions/checkout@v7
 
@@ -287,7 +235,6 @@ jobs:
     name: WASM Compilation Check
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
     steps:
       - uses: actions/checkout@v7
 
