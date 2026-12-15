@@ -111,3 +111,18 @@ reference consumer (`clawdius-gateway/src/chat_state.rs`).
   gate on tests, promote champions. Fleet variant: dispatch via `fleet work`.
   Full flags: `clawdius evolve --help`. Engine internals: `crates/clawdius-core/src/evolution/`.
 - **Site SEO/AEO**: use the crawlkit loop (see global AGENTS.md) — crawl → compare → report.
+
+## Worker discipline (fleet dispatch contract)
+
+Fleet-dispatched workers (and any opencode session driving them) follow
+the same three rules as the competitive-intel contract:
+
+- **DONE criteria before work**: the dispatch states the concrete
+  finished artifact (the PR opened, the files written, the suite
+  green). Finish the WHOLE task — interim status is not a deliverable.
+- **Commit before finishing**: an uncommitted worktree is a lost
+  worktree (the collector discards it). `git add -A && git commit`
+  before reporting.
+- **Waiting is work time**: a gate wait means moving to the next
+  queued task. Report DONE or BLOCKED (naming the unblock condition) —
+  never "making progress".
