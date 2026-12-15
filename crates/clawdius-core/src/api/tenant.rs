@@ -563,9 +563,9 @@ mod tests {
         let key = generate_api_key();
         assert!(
             key.starts_with("ck_"),
-            "key should start with ck_ prefix: {key}"
+            "key should start with ck_ prefix"
         );
-        assert!(key.len() > 10, "key should be long enough: {key}");
+        assert!(key.len() > 10, "key should be long enough");
 
         let key2 = generate_api_key();
         assert_ne!(key, key2, "each generated key should be unique");

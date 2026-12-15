@@ -25,7 +25,9 @@ pub(super) async fn handle_auth(action: AuthCommands) -> anyhow::Result<()> {
         },
         AuthCommands::Get { provider } => match storage.get_api_key(&provider)? {
             Some(key) => {
-                println!("API key for {}: {}***", provider, &key[..8.min(key.len())]);
+                // Prefix deliberately dropped: any slice of a live API
+                // key is partial-credential disclosure.
+                println!("API key for {}: ***", provider);
             },
             None => {
                 println!("No API key found for {provider}");

@@ -33,7 +33,15 @@ pub(super) fn handle_config(
                 Config::default()
             };
             let value = get_config_value(&config, &key)?;
-            println!("{value}");
+            // Secret-suffixed keys never print their value.
+            let redacted = ["key", "secret", "token", "password", "credential"]
+                .iter()
+                .any(|suffix| key.to_lowercase().ends_with(suffix));
+            if redacted {
+                println!("REDACTED");
+            } else {
+                println!("{value}");
+            }
         },
 
         ConfigAction::Set { key, value } => {
