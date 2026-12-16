@@ -49,6 +49,7 @@ model-router = { version = "0.1", features = ["serde"] }
 
 # Utilities (WASM-compatible)
 uuid.workspace = true
+eval-kit = "0.1"
 thiserror.workspace = true
 anyhow.workspace = true
 tracing.workspace = true

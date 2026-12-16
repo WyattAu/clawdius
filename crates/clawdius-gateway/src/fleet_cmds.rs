@@ -121,6 +121,9 @@ struct Persisted {
     review: ReviewQueue,
 }
 
+/// estate.data envelope kind for the fleet state file.
+const FLEET_STATE_KIND: &str = "clawdius.fleet-state";
+
 /// Chat-facing driver for the fleet dev-cycle.
 ///
 /// Holds the persistable [`FleetState`] plus the review queue and the
@@ -221,17 +224,31 @@ impl FleetCommander {
         }
     }
 
-    /// Load state from, and persist to, `path` (JSON).
+    /// Load state from, and persist to, `path` (estate.data envelope).
     ///
-    /// A missing file starts from empty state; an unreadable/corrupt file is
-    /// ignored in favor of starting fresh (the dashboard can rebuild).
+    /// A missing file starts from empty state; a corrupt envelope surfaces
+    /// loudly via the legacy bare-JSON fallback (pre-envelope files
+    /// migrate: the next [`Self::persist`] rewrites them in envelope
+    /// form). An unreadable file is ignored in favor of starting fresh
+    /// (the dashboard can rebuild).
     #[must_use]
     pub fn with_state_path(mut self, path: impl Into<PathBuf>) -> Self {
         let path = path.into();
-        if let Ok(bytes) = std::fs::read(&path) {
-            if let Ok(doc) = serde_json::from_slice::<Persisted>(&bytes) {
+        match clawdius_core::datafmt::load::<Persisted>(&path, FLEET_STATE_KIND) {
+            Ok(Some(doc)) => {
                 self.state = doc.state;
                 self.review = doc.review;
+            }
+            Ok(None) => {}
+            Err(_) => {
+                // Legacy bare-JSON file (pre-envelope): parse once; the
+                // next persist() rewrites it in envelope form.
+                if let Ok(bytes) = std::fs::read(&path) {
+                    if let Ok(doc) = serde_json::from_slice::<Persisted>(&bytes) {
+                        self.state = doc.state;
+                        self.review = doc.review;
+                    }
+                }
             }
         }
         self.state_path = Some(path);
@@ -711,10 +728,10 @@ impl FleetCommander {
             state: self.state.clone(),
             review: self.review.clone(),
         };
-        if let Ok(json) = serde_json::to_vec_pretty(&doc) {
-            if let Err(e) = std::fs::write(path, json) {
-                tracing::warn!(error = %e, path = %path.display(), "fleet state persist failed");
-            }
+        // estate.data envelope + atomic tmp/rename (datafmt); bare
+        // serde_json::write was neither enveloped nor atomic.
+        if let Err(e) = clawdius_core::datafmt::save(path, FLEET_STATE_KIND, &doc) {
+            tracing::warn!(error = %e, path = %path.display(), "fleet state persist failed");
         }
     }
 
