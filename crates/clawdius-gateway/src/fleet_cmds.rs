@@ -234,6 +234,7 @@ impl FleetCommander {
     #[must_use]
     pub fn with_state_path(mut self, path: impl Into<PathBuf>) -> Self {
         let path = path.into();
+        let mut migrated = false;
         match clawdius_core::datafmt::load::<Persisted>(&path, FLEET_STATE_KIND) {
             Ok(Some(doc)) => {
                 self.state = doc.state;
@@ -241,17 +242,22 @@ impl FleetCommander {
             }
             Ok(None) => {}
             Err(_) => {
-                // Legacy bare-JSON file (pre-envelope): parse once; the
-                // next persist() rewrites it in envelope form.
+                // Legacy bare-JSON file (pre-envelope): parse once, then
+                // persist eagerly below — the migration closes at restart,
+                // not at some indefinite first mutation.
                 if let Ok(bytes) = std::fs::read(&path) {
                     if let Ok(doc) = serde_json::from_slice::<Persisted>(&bytes) {
                         self.state = doc.state;
                         self.review = doc.review;
+                        migrated = true;
                     }
                 }
             }
         }
         self.state_path = Some(path);
+        if migrated {
+            self.persist();
+        }
         self
     }
 
