@@ -45,9 +45,9 @@ jobs:
       contents: write
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable 2026-12-13
 
       # taiki-e install-action serves v0.10.0, which cannot parse imports.lock
       # entries for crates published via crates.io trusted publishing. Install
@@ -71,7 +71,7 @@ jobs:
 
       - name: Create refresh PR
         if: steps.drift.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           branch: vet/refresh-imports
           title: "vet: refresh imports"

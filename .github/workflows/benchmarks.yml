@@ -30,20 +30,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@1.96
+        uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
 
       - name: Cache cargo registry
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: bench
 
       - name: Cache criterion data
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: target/criterion
           key: ${{ runner.os }}-criterion-${{ github.ref_name }}
@@ -69,7 +69,7 @@ jobs:
         run: cargo bench --workspace --benches --locked --exclude half
 
       - name: Upload benchmark results
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: benchmark-results-${{ github.sha }}
           path: target/criterion
@@ -85,20 +85,20 @@ jobs:
       pull-requests: write
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@1.96
+        uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
 
       - name: Cache cargo registry
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: bench-regression
 
       - name: Cache criterion data
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: target/criterion
           key: ${{ runner.os }}-criterion-${{ github.ref_name }}
@@ -107,7 +107,7 @@ jobs:
             ${{ runner.os }}-criterion-
 
       - name: Download benchmark results from benchmark job
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: benchmark-results-${{ github.sha }}
           path: target/criterion
@@ -152,7 +152,7 @@ jobs:
 
       - name: Comment on PR
         if: always()
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           # Body passed via env, not template interpolation — the summary
           # contains backticks (e.g. `main`) that break a JS template
@@ -173,13 +173,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 2
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@1.96
+        uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
       - name: Download benchmark results from benchmark job
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: benchmark-results-${{ github.sha }}
           path: target/criterion
@@ -196,7 +196,7 @@ jobs:
             exit 1
           fi
       - name: Upload results
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: benchmark-regression-report
