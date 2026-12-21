@@ -95,8 +95,8 @@ pub struct SkillDoc {
 /// Build context for `goal` from the repo and the user's skill roots.
 #[must_use]
 pub fn build(repo_root: &Path, goal: &str) -> LoopContext {
-    let global = std::env::var_os("HOME")
-        .map(|h| PathBuf::from(h).join(".config/opencode/AGENTS.md"));
+    let global =
+        std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config/opencode/AGENTS.md"));
     build_with_roots(repo_root, goal, &skill_roots(repo_root), global.as_deref())
 }
 
