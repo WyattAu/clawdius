@@ -135,13 +135,7 @@ pub fn save<T: Serialize>(path: &Path, kind: &str, payload: &T) -> Result<(), Da
     // Estate-first: crash-safe persistence via atomic-write-kit (the
     // estate's one implementation of tmp+rename) instead of a local
     // reimplementation.
-    let mut file =
-        atomic_write::AtomicFile::new(path).map_err(|e| DataFmtError::Io(e.to_string()))?;
-    file.write_all(&json)
-        .map_err(|e| DataFmtError::Io(e.to_string()))?;
-    file.persist()
-        .map_err(|e| DataFmtError::Io(e.to_string()))?;
-    Ok(())
+    atomic_write::write_atomic(path, &json).map_err(|e| DataFmtError::Io(e.to_string()))
 }
 
 /// Load and validate an estate envelope, returning the typed payload.
