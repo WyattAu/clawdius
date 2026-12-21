@@ -22,21 +22,22 @@ aho-corasick = { version = "1" }
 any_spawner = { version = "0.3", default-features = false, features = ["futures-executor", "tokio", "wasm-bindgen"] }
 arrayvec = { version = "0.7", features = ["serde"] }
 axum = { version = "0.8", features = ["macros", "multipart", "ws"] }
+base64 = { version = "0.23" }
 base64ct = { version = "1", default-features = false, features = ["std"] }
 bit-set = { version = "0.8" }
-bit-vec = { version = "0.8" }
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
-brotli = { version = "8" }
+brotli = { version = "9" }
 bytemuck = { version = "1", default-features = false, features = ["aarch64_simd", "derive", "extern_crate_alloc", "wasm_simd"] }
 bytes = { version = "1", features = ["serde"] }
 camino = { version = "1", default-features = false, features = ["serde1"] }
 cipher = { version = "0.4", default-features = false, features = ["block-padding", "std", "zeroize"] }
 clap = { version = "4", features = ["derive", "env", "string"] }
 clap_builder = { version = "4", default-features = false, features = ["color", "env", "help", "std", "string", "suggestions", "usage"] }
+crc32fast = { version = "1" }
 crossbeam-epoch = { version = "0.9" }
 crossbeam-utils = { version = "0.8" }
 crypto-common = { version = "0.1", default-features = false, features = ["getrandom", "std"] }
-deranged = { version = "0.5", features = ["powerfmt", "serde"] }
+deranged = { version = "0.5", features = ["serde"] }
 derive_more = { version = "2", features = ["add", "add_assign", "is_variant"] }
 digest = { version = "0.10", features = ["mac", "std"] }
 either = { version = "1", features = ["use_std"] }
@@ -55,15 +56,14 @@ futures-timer = { version = "3", default-features = false, features = ["wasm-bin
 futures-util = { version = "0.3", features = ["bilock", "channel", "io", "sink", "unstable"] }
 getrandom-468e82937335b1c9 = { package = "getrandom", version = "0.3", default-features = false, features = ["std"] }
 getrandom-6f8ce4dd05d13bba = { package = "getrandom", version = "0.2", default-features = false, features = ["std"] }
-getrandom-9fbad63c4bcf4a8f = { package = "getrandom", version = "0.4", default-features = false, features = ["sys_rng", "wasm_js"] }
-half = { path = "../.cargo-vendor/half", features = ["bytemuck", "num-traits", "rand_distr", "use-intrinsics"] }
+getrandom-9fbad63c4bcf4a8f = { package = "getrandom", version = "0.4", default-features = false, features = ["std", "sys_rng", "wasm_js"] }
 hashbrown-3575ec1268b04181 = { package = "hashbrown", version = "0.15" }
 hashbrown-582f2526e08bb6a0 = { package = "hashbrown", version = "0.14", default-features = false, features = ["raw"] }
 hashbrown-9067fe90e8c1f593 = { package = "hashbrown", version = "0.17" }
-hashbrown-986da7b5efc2b80e = { package = "hashbrown", version = "0.16", features = ["serde"] }
 hydration_context = { version = "0.3", default-features = false, features = ["browser"] }
 hyper = { version = "1", features = ["client", "http1", "http2", "server"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "server-auto", "service"] }
+icu_properties = { version = "2" }
 indexmap = { version = "2", features = ["serde"] }
 inout = { version = "0.1", default-features = false, features = ["std"] }
 itertools = { version = "0.14" }
@@ -75,7 +75,6 @@ leptos_server = { version = "0.8", default-features = false, features = ["hydrat
 log = { version = "0.4", default-features = false, features = ["std"] }
 memchr = { version = "2" }
 mime_guess = { version = "2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 num-bigint = { version = "0.4", default-features = false, features = ["std"] }
 num-integer = { version = "0.1", default-features = false, features = ["i128", "std"] }
 num-traits = { version = "0.2", features = ["i128", "libm"] }
@@ -87,8 +86,8 @@ proc-macro2 = { version = "1", features = ["nightly", "span-locations"] }
 prost = { version = "0.14" }
 prost-types = { version = "0.14" }
 quick-xml = { version = "0.42", features = ["serialize"] }
-rand = { version = "0.9" }
-rand_chacha = { version = "0.9", default-features = false, features = ["std"] }
+rand-274715c4dabd11b0 = { package = "rand", version = "0.9" }
+rand-93f6ce9d446188ac = { package = "rand", version = "0.10" }
 rand_core-274715c4dabd11b0 = { package = "rand_core", version = "0.9", default-features = false, features = ["os_rng", "std"] }
 rand_core-3b31131e45eafb45 = { package = "rand_core", version = "0.6", default-features = false, features = ["std"] }
 rand_distr = { version = "0.5" }
@@ -113,7 +112,7 @@ slab = { version = "0.4" }
 smallvec = { version = "1", default-features = false, features = ["const_new"] }
 stable_deref_trait = { version = "1" }
 subtle = { version = "2" }
-syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
+syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
 sync_wrapper = { version = "1", default-features = false, features = ["futures"] }
 tachys = { version = "0.2", features = ["hydrate", "oco", "reactive_stores", "ssr"] }
 tauri-utils = { version = "2", default-features = false, features = ["build-2", "compression", "resources"] }
@@ -122,8 +121,8 @@ time = { version = "0.3", features = ["local-offset", "macros", "serde-well-know
 tokio = { version = "1", features = ["full"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 tokio-util = { version = "0.7", features = ["codec", "compat", "io"] }
-toml-dff4ba8e3ae991db = { package = "toml", version = "1" }
-toml_datetime-dff4ba8e3ae991db = { package = "toml_datetime", version = "1", features = ["serde"] }
+toml = { version = "1" }
+toml_datetime = { version = "1", features = ["serde"] }
 toml_parser = { version = "1" }
 tower = { version = "0.4", features = ["util"] }
 tracing = { version = "0.1", features = ["log"] }
@@ -142,15 +141,16 @@ zeroize = { version = "1", features = ["derive"] }
 
 [build-dependencies]
 aho-corasick = { version = "1" }
+base64 = { version = "0.23" }
 bit-set = { version = "0.8" }
-bit-vec = { version = "0.8" }
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
-brotli = { version = "8" }
+brotli = { version = "9" }
 bytes = { version = "1", features = ["serde"] }
 camino = { version = "1", default-features = false, features = ["serde1"] }
 cc = { version = "1", default-features = false, features = ["parallel"] }
+crc32fast = { version = "1" }
 crypto-common = { version = "0.1", default-features = false, features = ["getrandom", "std"] }
-deranged = { version = "0.5", features = ["powerfmt", "serde"] }
+deranged = { version = "0.5", features = ["serde"] }
 derive_more = { version = "2", features = ["add", "add_assign", "is_variant"] }
 derive_more-impl = { version = "2", features = ["add", "add_assign", "is_variant"] }
 digest = { version = "0.10", features = ["mac", "std"] }
@@ -161,18 +161,17 @@ form_urlencoded = { version = "1" }
 getrandom-6f8ce4dd05d13bba = { package = "getrandom", version = "0.2", default-features = false, features = ["std"] }
 hashbrown-3575ec1268b04181 = { package = "hashbrown", version = "0.15" }
 hashbrown-9067fe90e8c1f593 = { package = "hashbrown", version = "0.17" }
+icu_properties = { version = "2" }
 indexmap = { version = "2", features = ["serde"] }
 itertools = { version = "0.14" }
 js_int = { version = "0.2", features = ["serde"] }
 leptos_macro = { version = "0.8", default-features = false, features = ["axum", "csr", "hydrate", "ssr"] }
 log = { version = "0.4", default-features = false, features = ["std"] }
 memchr = { version = "2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 once_cell = { version = "1" }
 percent-encoding = { version = "2" }
 petgraph = { version = "0.8" }
 phf_shared = { version = "0.13" }
-proc-macro-error2 = { version = "2" }
 proc-macro2 = { version = "1", features = ["nightly", "span-locations"] }
 prost = { version = "0.14" }
 prost-types = { version = "0.14" }
@@ -194,17 +193,14 @@ simd-adler32 = { version = "0.3" }
 smallvec = { version = "1", default-features = false, features = ["const_new"] }
 stable_deref_trait = { version = "1" }
 subtle = { version = "2" }
-syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", features = ["full", "visit-mut"] }
-syn-dff4ba8e3ae991db = { package = "syn", version = "1", features = ["extra-traits", "full"] }
-syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
+syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
+syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "full", "visit", "visit-mut"] }
 tauri-utils = { version = "2", default-features = false, features = ["build-2", "compression", "resources"] }
 tempfile = { version = "3" }
 time = { version = "0.3", features = ["local-offset", "macros", "serde-well-known"] }
 time-macros = { version = "0.2", default-features = false, features = ["formatting", "parsing", "serde"] }
-toml-274715c4dabd11b0 = { package = "toml", version = "0.9" }
-toml-dff4ba8e3ae991db = { package = "toml", version = "1" }
-toml_datetime-ca01ad9e24f5d932 = { package = "toml_datetime", version = "0.7", default-features = false, features = ["serde", "std"] }
-toml_datetime-dff4ba8e3ae991db = { package = "toml_datetime", version = "1", features = ["serde"] }
+toml = { version = "1" }
+toml_datetime = { version = "1", features = ["serde"] }
 toml_parser = { version = "1" }
 typenum = { version = "1", default-features = false, features = ["const-generics"] }
 url = { version = "2", features = ["serde"] }

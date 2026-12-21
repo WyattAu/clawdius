@@ -21,6 +21,7 @@ members = [
     "crates/clawdius-auth",
     "crates/clawdius-unsafe",
     "crates/clawdius-metrics",
+    "crates/clawdius-router",
     "workspace-hack",
 ]
 
@@ -59,7 +60,7 @@ mysql_async = { version = "0.35", default-features = false, features = ["default
 # === LLM Integration ===
 genai = "0.6"
 # Fix RUSTSEC-2026-0037 (HIGH - CVSS 8.7) - quinn-proto via reqwest/genai chain
-reqwest = { version = "0.12", features = ["json", "stream", "rustls-tls"], default-features = false }
+reqwest = { version = "0.13", features = ["form", "json", "stream", "rustls"], default-features = false }
 # Note: lancedb's object_store vulnerability needs upstream lancedb update
 
 # === Code Analysis ===
