@@ -136,7 +136,7 @@ pub fn save<T: Serialize>(path: &Path, kind: &str, payload: &T) -> Result<(), Da
     // estate's one implementation of tmp+rename) instead of a local
     // reimplementation.
     let mut file =
-        atomic_write_kit::AtomicFile::new(path).map_err(|e| DataFmtError::Io(e.to_string()))?;
+        atomic_write::AtomicFile::new(path).map_err(|e| DataFmtError::Io(e.to_string()))?;
     file.write_all(&json)
         .map_err(|e| DataFmtError::Io(e.to_string()))?;
     file.persist()
