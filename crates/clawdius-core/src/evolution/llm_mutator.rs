@@ -70,13 +70,12 @@ pub struct LlmMutator {
 /// calls. clawdius#159: an owned `Runtime` dropped at the end of the
 /// evolve scope panicked when the CLI already ran inside an outer
 /// runtime's async context — a shared static never drops there.
-static MUTATOR_RT: std::sync::LazyLock<tokio::runtime::Runtime> =
-    std::sync::LazyLock::new(|| {
-        tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .expect("evolution mutator runtime")
-    });
+static MUTATOR_RT: std::sync::LazyLock<tokio::runtime::Runtime> = std::sync::LazyLock::new(|| {
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("evolution mutator runtime")
+});
 
 #[must_use]
 pub fn mutator_runtime_handle() -> tokio::runtime::Handle {
