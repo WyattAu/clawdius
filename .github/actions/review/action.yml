@@ -31,12 +31,12 @@ runs:
   using: 'composite'
   steps:
     - name: Setup Rust
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable 2026-12-13
       with:
         toolchain: ${{ inputs.rust-toolchain }}
 
     - name: Cache dependencies
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: |
           ~/.cargo/registry
@@ -48,7 +48,7 @@ runs:
 
     - name: Get changed files
       id: changed-files
-      uses: tj-actions/changed-files@v45
+      uses: tj-actions/changed-files@48d8f15b2aaa3d255ca5af3eba4870f807ce6b3c # v45.0.2
       with:
         files: |
           **/*.rs
@@ -73,7 +73,7 @@ runs:
 
     - name: Post Review Comment
       if: steps.changed-files.outputs.any_changed == 'true' && inputs.output-format != 'check'
-      uses: actions/github-script@v7
+      uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
       with:
         script: |
           const changedFiles = `${{ steps.changed-files.outputs.all_changed_files }}`.split(' ');

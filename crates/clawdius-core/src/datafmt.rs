@@ -132,10 +132,10 @@ pub fn save<T: Serialize>(path: &Path, kind: &str, payload: &T) -> Result<(), Da
     };
     let json = serde_json::to_vec_pretty(&envelope)
         .map_err(|e| DataFmtError::Corrupt(format!("envelope serialize: {e}")))?;
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, json).map_err(|e| DataFmtError::Io(e.to_string()))?;
-    std::fs::rename(&tmp, path).map_err(|e| DataFmtError::Io(e.to_string()))?;
-    Ok(())
+    // Estate-first: crash-safe persistence via atomic-write-kit (the
+    // estate's one implementation of tmp+rename) instead of a local
+    // reimplementation.
+    atomic_write::write_atomic(path, &json).map_err(|e| DataFmtError::Io(e.to_string()))
 }
 
 /// Load and validate an estate envelope, returning the typed payload.
