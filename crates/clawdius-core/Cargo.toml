@@ -25,6 +25,7 @@ name = "clawdius_core"
 path = "src/lib.rs"
 
 [dependencies]
+atomic-write-kit = "0.1"  # crash-safe state persistence (estate kit)
 # Async
 futures.workspace = true
 async-trait.workspace = true
