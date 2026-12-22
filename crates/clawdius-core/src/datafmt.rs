@@ -111,6 +111,41 @@ impl std::error::Error for DataFmtError {}
 /// The payload schema version this module writes and understands.
 pub const SCHEMA_VERSION: u32 = 1;
 
+/// A persisted state type: knows its envelope `kind` and can save/load
+/// itself through this module's rules. Implement with
+/// `#[derive(EstateData)]` (`estate-data-derive`) or by hand:
+///
+/// ```
+/// use clawdius_core::datafmt::EstateData;
+///
+/// struct MyState;
+/// impl EstateData for MyState {
+///     const KIND: &'static str = "crate.my-state";
+/// }
+/// ```
+pub trait EstateData: serde::Serialize + for<'de> serde::Deserialize<'de> {
+    /// The namespaced envelope kind (`<crate>.<purpose>`).
+    const KIND: &'static str;
+
+    /// Persist self at `path` (envelope, atomic).
+    ///
+    /// # Errors
+    ///
+    /// [`DataFmtError`] on serialization or write failures.
+    fn save(&self, path: &std::path::Path) -> Result<(), DataFmtError> {
+        save(path, Self::KIND, self)
+    }
+
+    /// Restore from `path` (None = file absent).
+    ///
+    /// # Errors
+    ///
+    /// [`DataFmtError`] for kind/version/corruption/IO problems.
+    fn load(path: &std::path::Path) -> Result<Option<Self>, DataFmtError> {
+        load(path, Self::KIND)
+    }
+}
+
 fn now_rfc3339() -> String {
     chrono::Utc::now().to_rfc3339()
 }
@@ -201,6 +236,24 @@ mod tests {
                 .expect("clock")
                 .as_nanos()
         ))
+    }
+
+    #[derive(Debug, Serialize, Deserialize, PartialEq, estate_data_derive::EstateData)]
+    #[estate_data(kind = "test.derived-state")]
+    struct DerivedSample {
+        lanes: u32,
+    }
+
+    #[test]
+    fn derive_estate_data_round_trip() {
+        use crate::datafmt::EstateData as _;
+        let path = tmp_path("derived");
+        let sample = DerivedSample { lanes: 3 };
+        sample.save(&path).expect("save via derive");
+        assert_eq!(DerivedSample::KIND, "test.derived-state");
+        let restored = DerivedSample::load(&path).expect("load").expect("exists");
+        assert_eq!(restored, sample);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

@@ -25,6 +25,10 @@
 #![allow(unused_mut)]
 #![allow(private_interfaces)]
 
+// Lets the crate name itself in its own tests/macros (the
+// estate-data-derive expansion refers to ::clawdius_core).
+extern crate self as clawdius_core;
+
 pub mod actions;
 pub mod agentic;
 pub mod agents;
