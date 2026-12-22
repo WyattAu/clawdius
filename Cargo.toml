@@ -21,6 +21,7 @@ members = [
     "crates/clawdius-auth",
     "crates/clawdius-unsafe",
     "crates/clawdius-metrics",
+    "crates/estate-data-derive",
     "workspace-hack",
 ]
 
