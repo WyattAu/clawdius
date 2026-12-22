@@ -112,7 +112,7 @@ fn test_chat_with_model() {
 fn test_chat_provider_default() {
     let cli = parse(&["clawdius", "chat", "test"]);
     match cli.command.expect("command") {
-        Commands::Chat { provider, .. } => assert_eq!(provider, "anthropic"),
+        Commands::Chat { provider, .. } => assert!(provider.is_none()), // no -P: config-resolved
         other => panic!("expected Chat, got {other:?}"),
     }
 }
