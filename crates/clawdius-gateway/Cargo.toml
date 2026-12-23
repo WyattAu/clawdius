@@ -14,6 +14,7 @@ readme.workspace = true
 description = "Messaging gateway for Clawdius — routes chat platform messages to the agent"
 
 [dependencies]
+estate-data-derive = { path = "../estate-data-derive" }
 clawdius-core = { path = "../clawdius-core", version = "1.0.0", features = ["billing", "audit"] }
 clawdius-auth = { path = "../clawdius-auth", version = "1.0.0", optional = true }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "signal"] }

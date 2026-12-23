@@ -121,7 +121,7 @@ fn test_chat_provider_default() {
 fn test_chat_provider_custom() {
     let cli = parse(&["clawdius", "chat", "-P", "ollama", "test"]);
     match cli.command.expect("command") {
-        Commands::Chat { provider, .. } => assert_eq!(provider, "ollama"),
+        Commands::Chat { provider, .. } => assert_eq!(provider.as_deref(), Some("ollama")),
         other => panic!("expected Chat, got {other:?}"),
     }
 }
@@ -436,7 +436,7 @@ fn test_chat_with_all_flags() {
         } => {
             assert_eq!(prompt.as_deref(), Some("hello"));
             assert_eq!(model.as_deref(), Some("claude-3-opus"));
-            assert_eq!(provider, "openai");
+            assert_eq!(provider.as_deref(), Some("openai"));
             assert_eq!(session.as_deref(), Some("sess-123"));
             assert_eq!(mode, "review");
             assert!(auto_approve);

@@ -123,6 +123,61 @@ impl OpencodeDriver {
         }
     }
 
+    /// Pre-dispatch repo-state checks: the failure modes that used to
+    /// surface 30 minutes into a run (or silently, via the collector).
+    ///
+    /// Each entry is (label, ok, optional detail).
+    #[must_use]
+    pub fn preflight(&self) -> Vec<(&'static str, bool, Option<String>)> {
+        let git = |args: &[&str]| {
+            std::process::Command::new("git")
+                .current_dir(&self.repo)
+                .args(args)
+                .output()
+                .ok()
+        };
+        let mut checks = Vec::new();
+
+        let dirty = git(&["status", "--porcelain"])
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .filter(|l| !l.starts_with("??"))
+                    .count()
+            })
+            .unwrap_or(0);
+        checks.push((
+            "main checkout clean",
+            dirty == 0,
+            (dirty > 0).then(|| format!("{dirty} tracked changes - commit or stash")),
+        ));
+
+        let rebasing = self.repo.join(".git").join("rebase-merge").exists()
+            || self.repo.join(".git").join("rebase-apply").exists()
+            || self.repo.join(".git").join("CHERRY_PICK_HEAD").exists();
+        checks.push((
+            "no rebase/cherry-pick in progress",
+            !rebasing,
+            rebasing.then(|| "finish or --abort it first".to_string()),
+        ));
+
+        let stashes = git(&["stash", "list"])
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .matches("clawdius-sprint-checkpoint")
+                    .count()
+            })
+            .unwrap_or(0);
+        checks.push((
+            "no checkpoint stashes",
+            stashes == 0,
+            (stashes > 0)
+                .then(|| format!("{stashes} clawdius-sprint-checkpoint stashes - inspect them")),
+        ));
+
+        checks
+    }
+
     /// Ensure the task's worktree exists and return its path.
     ///
     /// Creates `<worktree_root>/<slug>` on branch `fleet/<slug>` from

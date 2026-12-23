@@ -2282,6 +2282,7 @@ dependencies = [
  "clawdius-auth",
  "clawdius-core",
  "cryptkit",
+ "estate-data-derive",
  "http-body-util",
  "matrix-sdk",
  "proptest",
