@@ -67,6 +67,7 @@ pub mod invoice;
 pub mod llm;
 pub mod lsp;
 pub mod maintenance;
+pub mod net;
 pub mod mcp;
 pub mod memory;
 pub mod metrics;

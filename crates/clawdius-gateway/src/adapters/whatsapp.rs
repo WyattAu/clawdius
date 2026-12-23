@@ -278,10 +278,15 @@ impl PlatformAdapter for WhatsAppAdapter {
             },
         });
 
+        clawdius_core::net::ensure_secure_url(&url)
+            .map_err(|e| GatewayError::Config(e.to_string()))?;
+        // reqwest's .query needs serde_urlencoded (dropped by the workspace's
+        // default-features=false) - build the query URL directly instead.
+        let sep = if url.contains('?') { '&' } else { '?' };
+        let url = format!("{url}{sep}access_token={}", self.access_token);
         let response = self
             .http()
             .post(&url)
-            .query(&[("access_token", &self.access_token)])
             .header("Content-Type", "application/json")
             .json(&body)
             .send()

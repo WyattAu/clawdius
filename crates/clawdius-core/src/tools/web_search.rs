@@ -122,6 +122,8 @@ impl WebSearchTool {
             urlencoding::encode(query)
         );
 
+        crate::net::ensure_secure_url(&url)
+            .map_err(|e| WebSearchError::HttpFailed(e.to_string()))?;
         let response = self
             .client
             .get(&url)

@@ -98,6 +98,7 @@ impl SignalAdapter {
         );
         let url = format!("{url}{path}");
 
+        clawdius_core::net::ensure_secure_url(&url).map_err(|e| GatewayError::Config(e.to_string()))?;
         let mut request = self.http().request(method, &url);
 
         if let Some(b) = body {
