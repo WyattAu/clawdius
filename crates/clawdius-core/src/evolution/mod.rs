@@ -28,6 +28,7 @@
 
 pub mod database;
 pub mod engine;
+pub mod eval_kit_bridge;
 pub mod evaluator;
 pub mod llm_mutator;
 pub mod mutator;
