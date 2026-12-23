@@ -304,7 +304,8 @@ fn test_cli_provider_flag() {
     let cli = Cli::parse_from(["clawdius", "chat", "hi", "--provider", "anthropic"]);
     match cli.command {
         Some(Commands::Chat { provider, .. }) => {
-            assert_eq!(provider, "anthropic");
+            // No -P flag: None, resolved from config at runtime.
+            assert!(provider.is_none());
         },
         other => panic!("expected Chat command, got: {other:?}"),
     }
