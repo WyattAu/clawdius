@@ -168,6 +168,7 @@ getrandom = { workspace = true, features = ["js"] }
 uuid = { workspace = true, features = ["v4", "serde", "js"] }
 
 [dev-dependencies]
+estate-data-derive = { path = "../estate-data-derive" }
 criterion = { workspace = true }
 proptest.workspace = true
 loom = "0.7"
