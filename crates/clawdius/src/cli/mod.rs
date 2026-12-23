@@ -853,6 +853,11 @@ pub enum FleetCommands {
         /// Keep the worktree after collecting.
         #[arg(long)]
         keep: bool,
+
+        /// Resolve and print the dispatch plan (worktree, branch, model,
+        /// budget, preflight findings) without running anything.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Print the last assistant message from a finished task's session log.
     Log {

@@ -2205,6 +2205,7 @@ dependencies = [
  "criterion",
  "cryptkit",
  "deadpool-postgres",
+ "estate-data-derive",
  "futures",
  "genai",
  "getrandom 0.2.17",
@@ -2281,6 +2282,7 @@ dependencies = [
  "clawdius-auth",
  "clawdius-core",
  "cryptkit",
+ "estate-data-derive",
  "http-body-util",
  "matrix-sdk",
  "proptest",
@@ -4824,6 +4826,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d817e038c30374a4bcb22f94d0a8a0e216958d4c3dcde369b1439fec4bdda6e6"
 dependencies = [
  "cc",
+]
+
+[[package]]
+name = "estate-data-derive"
+version = "1.0.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

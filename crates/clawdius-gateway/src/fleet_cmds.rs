@@ -115,7 +115,9 @@ struct InFlight {
 }
 
 /// The persistable commander document: fleet state + review queue.
-#[derive(serde::Serialize, serde::Deserialize)]
+/// Envelope kind: `gateway.fleet-state` (estate.data v1).
+#[derive(serde::Serialize, serde::Deserialize, estate_data_derive::EstateData)]
+#[estate_data(kind = "gateway.fleet-state")]
 struct Persisted {
     state: FleetState,
     review: ReviewQueue,
@@ -228,11 +230,16 @@ impl FleetCommander {
     #[must_use]
     pub fn with_state_path(mut self, path: impl Into<PathBuf>) -> Self {
         let path = path.into();
-        if let Ok(bytes) = std::fs::read(&path) {
-            if let Ok(doc) = serde_json::from_slice::<Persisted>(&bytes) {
+        use clawdius_core::datafmt::EstateData as _;
+        match Persisted::load(&path) {
+            Ok(Some(doc)) => {
                 self.state = doc.state;
                 self.review = doc.review;
-            }
+            },
+            Ok(None) => {},
+            Err(e) => {
+                tracing::warn!(error = %e, path = %path.display(), "fleet state unusable - starting empty")
+            },
         }
         self.state_path = Some(path);
         self
@@ -707,14 +714,13 @@ impl FleetCommander {
         let Some(path) = &self.state_path else {
             return;
         };
+        use clawdius_core::datafmt::EstateData as _;
         let doc = Persisted {
             state: self.state.clone(),
             review: self.review.clone(),
         };
-        if let Ok(json) = serde_json::to_vec_pretty(&doc) {
-            if let Err(e) = std::fs::write(path, json) {
-                tracing::warn!(error = %e, path = %path.display(), "fleet state persist failed");
-            }
+        if let Err(e) = doc.save(path) {
+            tracing::warn!(error = %e, path = %path.display(), "fleet state persist failed");
         }
     }
 

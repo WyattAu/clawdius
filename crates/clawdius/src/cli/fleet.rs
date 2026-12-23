@@ -107,6 +107,7 @@ pub(super) fn handle_fleet(action: FleetCommands) -> anyhow::Result<()> {
             timeout_secs,
             no_publish,
             keep,
+            dry_run,
         } => {
             let prompt = if prompt.is_empty() {
                 anyhow::bail!("no prompt given — pass it after `--` or as trailing arguments")
@@ -122,6 +123,52 @@ pub(super) fn handle_fleet(action: FleetCommands) -> anyhow::Result<()> {
                 session: None,
                 timeout: Duration::from_secs(timeout_secs.unwrap_or(900)),
             };
+            let timeout = timeout_secs.unwrap_or(900);
+            if dry_run {
+                let worktree = repo.join(".fleet-worktrees").join(&slug);
+                println!("fleet dry-run `{slug}`:");
+                println!("  repo:     {}", repo.display());
+                println!(
+                    "  worktree: {} ({})",
+                    worktree.display(),
+                    if worktree.is_dir() {
+                        "exists - will reuse"
+                    } else {
+                        "will be created"
+                    }
+                );
+                println!("  branch:   fleet/{slug}");
+                println!(
+                    "  model:    {}",
+                    task.model.as_deref().unwrap_or("opencode default")
+                );
+                println!("  budget:   {timeout}s");
+                for (label, ok, detail) in driver.preflight() {
+                    println!(
+                        "  {} {label}{}",
+                        if ok { "ok  " } else { "WARN" },
+                        detail.map(|d| format!(" - {d}")).unwrap_or_default()
+                    );
+                }
+                return Ok(());
+            }
+
+            // #15/#19: refuse to start on a dirty/conflicted repo or a
+            // duplicate slug, instead of discovering it 30 minutes in.
+            for (label, ok, detail) in driver.preflight() {
+                if !ok {
+                    let d = detail.unwrap_or_default();
+                    anyhow::bail!(
+                        "preflight: {label}{} - fix it or use --dry-run to inspect",
+                        if d.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" ({d})")
+                        }
+                    );
+                }
+            }
+
             println!("fleet: running `{slug}` in a worktree…");
             let report = driver.run(&task)?;
             print_report(&slug, report.ok, &report.output, report.duration_ms);
