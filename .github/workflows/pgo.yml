@@ -40,15 +40,142 @@ jobs:
           cargo build --profile pgo-instrument --locked -p clawdius
 
       - name: Generate profiling data
+        env:
+          # Pin profraw output to an absolute workspace path so the workload
+          # can run from the fixture cwd without orphaning profile files.
+          LLVM_PROFILE_FILE: ${{ github.workspace }}/pgo-profdata/clawdius-%p.profraw
         run: |
-          # Run representative workload
-          ./target/pgo-instrument/clawdius --help > /dev/null 2>&1 || true
-          # Run benchmarks to exercise hot paths (best-effort)
-          cargo bench -p clawdius-core --bench core_bench --locked -- --quick 2>/dev/null || true
-          # Merge raw profile data
-          $(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-profdata \
-            merge -o /tmp/pgo-merged.profdata default_*.profraw 2>/dev/null || \
-          llvm-profdata merge -o /tmp/pgo-merged.profdata default_*.profraw 2>/dev/null || true
+          # Real-workload PGO training: drive the actual CLI surfaces the fleet
+          # runs (init, analyze, ship, git, checkpoint, timeline, journal
+          # consolidation, metrics) against a throwaway fixture repo. The old
+          # profile (--help only, plus cargo bench over NON-instrumented bench
+          # binaries) never touched CLI code paths and produced a ~0% delta
+          # vs release. Every command is best-effort (|| true); coverage comes
+          # from the aggregate, not from any single command succeeding.
+          set -u
+          BIN="$PWD/target/pgo-instrument/clawdius"
+          PROFDIR="$PWD/pgo-profdata"
+          mkdir -p "$PROFDIR"
+
+          FIXTURE="$(mktemp -d "${RUNNER_TEMP:-/tmp}/clawdius-pgo-fixture.XXXXXX")"
+          trap 'rm -rf "$FIXTURE"' EXIT
+
+          # --- fixture setup: deterministic throwaway Rust repo (65 files) ---
+          mkdir -p "$FIXTURE/src/generated"
+          cd "$FIXTURE"
+          cat > Cargo.toml <<'EOF'
+          [package]
+          name = "fixture-app"
+          version = "0.1.0"
+          edition = "2021"
+          EOF
+          cat > src/main.rs <<'EOF'
+          mod engine;
+          mod store;
+          mod api;
+          mod generated;
+          use engine::Engine;
+          fn main() { let mut e = Engine::new(4); e.tick(); println!("{}", e.summary()); }
+          EOF
+          cat > src/engine.rs <<'EOF'
+          pub struct Engine { workers: usize, ticks: u64 }
+          impl Engine {
+              pub fn new(workers: usize) -> Self { Self { workers, ticks: 0 } }
+              pub fn tick(&mut self) { self.ticks += 1; }
+              pub fn summary(&self) -> String { format!("engine ticks={} workers={}", self.ticks, self.workers) }
+          }
+          EOF
+          cat > src/store.rs <<'EOF'
+          use std::collections::HashMap;
+          pub struct Store { map: HashMap<String, Vec<u8>> }
+          impl Store {
+              pub fn new() -> Self { Self { map: HashMap::new() } }
+              pub fn put(&mut self, k: &str, v: Vec<u8>) { self.map.insert(k.to_string(), v); }
+              pub fn get(&self, k: &str) -> Option<&Vec<u8>> { self.map.get(k) }
+              pub fn len(&self) -> usize { self.map.len() }
+              pub fn is_empty(&self) -> bool { self.map.is_empty() }
+          }
+          EOF
+          cat > src/api.rs <<'EOF'
+          pub fn route(path: &str) -> String { format!("/api/{}", path) }
+          // duplicate: debt-analysis candidate
+          pub fn route_v2(path: &str) -> String { format!("/api/{}", path) }
+          EOF
+          cat > README.md <<'EOF'
+          # fixture-app
+          Throwaway repo exercised by the clawdius PGO profile-generation step.
+          EOF
+          for i in $(seq -w 1 60); do
+            cat > "src/generated/m$i.rs" <<EOF
+          /// Generated module $i for PGO profile training.
+          pub struct Handler$i { queue: Vec<String>, capacity: usize }
+          impl Handler$i {
+              pub fn new(capacity: usize) -> Self { Self { queue: Vec::new(), capacity } }
+              pub fn enqueue(&mut self, item: String) -> bool {
+                  if self.queue.len() >= self.capacity { return false; }
+                  self.queue.push(item); true
+              }
+              pub fn drain(&mut self) -> Vec<String> { std::mem::take(&mut self.queue) }
+              pub fn len(&self) -> usize { self.queue.len() }
+              pub fn duplicate_label(&self) -> String { format!("handler-$i:{}", self.len()) }
+          }
+          EOF
+          done
+          for i in $(seq -w 1 60); do echo "mod m$i;" >> src/generated/mod.rs; done
+          git init -q
+          git -c user.email=pgo@fixture -c user.name=pgo-fixture add .
+          git -c user.email=pgo@fixture -c user.name=pgo-fixture commit -qm "fixture init"
+
+          # --- seeded run journals: 2 ok / 1 failed / 1 interrupted ---
+          mkdir -p .clawdius/runs
+          cat > .clawdius/runs/run-ok-1.jsonl <<'EOF'
+          {"t":"started","task":"fix flaky gate","provider":"ollama"}
+          {"t":"iteration","n":1}
+          {"t":"tool_call","n":1,"name":"shell","args":"{\"cmd\":\"cargo test\"}"}
+          {"t":"tool_result","n":1,"name":"shell","is_error":false}
+          {"t":"finished","ok":true,"note":"gates green"}
+          EOF
+          cat > .clawdius/runs/run-ok-2.jsonl <<'EOF'
+          {"t":"started","task":"update docs","provider":"ollama"}
+          {"t":"iteration","n":1}
+          {"t":"tool_call","n":1,"name":"shell","args":"{\"cmd\":\"cargo doc\"}"}
+          {"t":"tool_result","n":1,"name":"shell","is_error":false}
+          {"t":"finished","ok":true,"note":"docs rebuilt"}
+          EOF
+          cat > .clawdius/runs/run-failed.jsonl <<'EOF'
+          {"t":"started","task":"bump dependency","provider":"ollama"}
+          {"t":"iteration","n":1}
+          {"t":"tool_call","n":1,"name":"shell","args":"{\"cmd\":\"cargo update\"}"}
+          {"t":"tool_result","n":1,"name":"shell","is_error":true}
+          {"t":"finished","ok":false,"note":"advisory conflict"}
+          EOF
+          cat > .clawdius/runs/run-interrupted.jsonl <<'EOF'
+          {"t":"started","task":"evolve seed","provider":"ollama"}
+          {"t":"iteration","n":1}
+          {"t":"tool_call","n":1,"name":"shell","args":"{\"cmd\":\"cargo clippy\"}"}
+          EOF
+
+          # --- real workload through the clawdius CLI ---
+          "$BIN" -n init pgo-fixture || true
+          "$BIN" -n analyze . --format json || true
+          "$BIN" -n analyze . --debt || true
+          "$BIN" -n analyze . --drift || true
+          "$BIN" -n ship checks || true
+          "$BIN" -n git status || true
+          "$BIN" -n git diff || true
+          "$BIN" -n checkpoint create pgo-train || true
+          "$BIN" -n checkpoint list || true
+          "$BIN" -n timeline create pgo-train || true
+          "$BIN" -n timeline history src/main.rs || true
+          "$BIN" -n consolidate --runs-dir .clawdius/runs || true
+          "$BIN" -n briefing --runs-dir .clawdius/runs || true
+          "$BIN" -n metrics --format json || true
+
+          # --- merge raw profile data ---
+          cd "$GITHUB_WORKSPACE"
+          "$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-profdata" \
+            merge -o /tmp/pgo-merged.profdata "$PROFDIR"/*.profraw 2>/dev/null || \
+          llvm-profdata merge -o /tmp/pgo-merged.profdata "$PROFDIR"/*.profraw 2>/dev/null || true
 
       - name: Build PGO-optimized binary
         env:
