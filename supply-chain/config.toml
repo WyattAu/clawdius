@@ -361,10 +361,6 @@ criteria = "safe-to-deploy"
 version = "0.22.1"
 criteria = "safe-to-deploy"
 
-[[exemptions.base64]]
-version = "0.23.1"
-criteria = "safe-to-deploy"
-
 [[exemptions.base64ct]]
 version = "1.8.3"
 criteria = "safe-to-deploy"
@@ -2993,10 +2989,6 @@ criteria = "safe-to-deploy"
 version = "1.13.1"
 criteria = "safe-to-deploy"
 
-[[exemptions.portable-atomic-util]]
-version = "0.2.7"
-criteria = "safe-to-deploy"
-
 [[exemptions.postgres-protocol]]
 version = "0.6.12"
 criteria = "safe-to-deploy"
@@ -3053,20 +3045,12 @@ criteria = "safe-to-run"
 version = "0.13.5"
 criteria = "safe-to-deploy"
 
-[[exemptions.prost]]
-version = "0.14.4"
-criteria = "safe-to-deploy"
-
 [[exemptions.prost-build]]
 version = "0.14.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.prost-derive]]
 version = "0.13.5"
-criteria = "safe-to-deploy"
-
-[[exemptions.prost-derive]]
-version = "0.14.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.prost-types]]
@@ -3659,10 +3643,6 @@ criteria = "safe-to-deploy"
 
 [[exemptions.serde_html_form]]
 version = "0.2.8"
-criteria = "safe-to-deploy"
-
-[[exemptions.serde_json]]
-version = "1.0.151"
 criteria = "safe-to-deploy"
 
 [[exemptions.serde_path_to_error]]
