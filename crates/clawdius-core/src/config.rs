@@ -236,6 +236,7 @@ pub struct Config {
     #[serde(default)]
     pub workspace: WorkspaceConfig,
     /// Storage configuration
+    #[serde(default)]
     pub storage: StorageConfig,
     /// LLM configuration
     #[serde(default)]
@@ -362,6 +363,16 @@ fn default_vector_path() -> PathBuf {
 
 fn default_sessions_path() -> PathBuf {
     PathBuf::from(".clawdius/sessions.db")
+}
+
+impl Default for StorageConfig {
+    fn default() -> Self {
+        Self {
+            database_path: default_database_path(),
+            vector_path: default_vector_path(),
+            sessions_path: default_sessions_path(),
+        }
+    }
 }
 
 /// LLM configuration
@@ -1413,6 +1424,59 @@ mod tests {
         };
         let errors = config.validate();
         assert!(errors.is_empty(), "Custom config has errors: {:?}", errors);
+    }
+
+    #[test]
+    fn config_without_storage_deserializes_with_defaults() {
+        // Legacy shape: configs written before [storage] existed (e.g. by
+        // older `clawdius init`) must still deserialize.
+        let legacy = r#"
+[project]
+name = "legacy-project"
+
+[llm]
+default_provider = "anthropic"
+"#;
+        let config: Config = toml::from_str(legacy).expect("legacy config must deserialize");
+        assert_eq!(config.storage.database_path, default_database_path());
+        assert_eq!(config.storage.vector_path, default_vector_path());
+        assert_eq!(config.storage.sessions_path, default_sessions_path());
+    }
+
+    #[test]
+    fn init_written_config_round_trips() {
+        // The exact shape `clawdius init` writes to .clawdius/config.toml
+        // must deserialize, and stay stable across serialize → deserialize.
+        let written = r#"
+[project]
+name = "my-project"
+version = "0.1.0"
+
+[storage]
+database_path = ".clawdius/graph/index.db"
+vector_path = ".clawdius/graph/vectors.lance"
+sessions_path = ".clawdius/sessions.db"
+
+[llm]
+default_provider = "anthropic"
+
+[completion]
+max_tokens = 256
+temperature = 0.3
+
+[modes]
+default = "default"
+"#;
+        let config: Config = toml::from_str(written).expect("init-written config must deserialize");
+        assert_eq!(config.project.name, "my-project");
+        assert_eq!(config.storage.database_path, default_database_path());
+
+        let serialized = toml::to_string_pretty(&config).expect("config must serialize");
+        let reparsed: Config =
+            toml::from_str(&serialized).expect("serialized config must deserialize");
+        assert_eq!(reparsed.storage.database_path, config.storage.database_path);
+        assert_eq!(reparsed.storage.vector_path, config.storage.vector_path);
+        assert_eq!(reparsed.storage.sessions_path, config.storage.sessions_path);
     }
 }
 

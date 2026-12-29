@@ -19,6 +19,11 @@ pub(super) async fn handle_init(name: Option<String>) -> anyhow::Result<()> {
 name = "{project_name}"
 version = "0.1.0"
 
+[storage]
+database_path = ".clawdius/graph/index.db"
+vector_path = ".clawdius/graph/vectors.lance"
+sessions_path = ".clawdius/sessions.db"
+
 [llm]
 default_provider = "anthropic"
 
