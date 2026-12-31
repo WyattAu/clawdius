@@ -1,4 +1,12 @@
 name: PGO + BOLT Build
+
+# PGO training drives the real CLI workload (init/analyze/ship/git/checkpoint/
+# timeline/consolidate/briefing/metrics over a throwaway fixture repo).
+# Unlike a plain `--profile pgo-instrument` build, the instrumentation and
+# profile-use flags are passed EXPLICITLY via RUSTFLAGS at each step; the
+# merge step hard-fails if no raw profiles were produced or the merged
+# profdata is empty (no `|| true` fall-through, no dead env vars).
+
 on:
   workflow_dispatch:
     inputs:
@@ -21,7 +29,9 @@ concurrency:
 jobs:
   pgo:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      PGO_DIR: /tmp/pgo-profiles
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
@@ -37,13 +47,15 @@ jobs:
 
       - name: Build instrumented binary
         run: |
-          cargo build --profile pgo-instrument --locked -p clawdius
+          mkdir -p "$PGO_DIR"
+          RUSTFLAGS="-Cprofile-generate=$PGO_DIR" \
+            cargo build --profile pgo-instrument --locked -p clawdius
 
       - name: Generate profiling data
         env:
-          # Pin profraw output to an absolute workspace path so the workload
-          # can run from the fixture cwd without orphaning profile files.
-          LLVM_PROFILE_FILE: ${{ github.workspace }}/pgo-profdata/clawdius-%p.profraw
+          # Pin profraw output to the shared PGO dir so the workload can run
+          # from the fixture cwd without orphaning profile files.
+          LLVM_PROFILE_FILE: ${{ env.PGO_DIR }}/clawdius-%p.profraw
         run: |
           # Real-workload PGO training: drive the actual CLI surfaces the fleet
           # runs (init, analyze, ship, git, checkpoint, timeline, journal
@@ -54,8 +66,7 @@ jobs:
           # from the aggregate, not from any single command succeeding.
           set -u
           BIN="$PWD/target/pgo-instrument/clawdius"
-          PROFDIR="$PWD/pgo-profdata"
-          mkdir -p "$PROFDIR"
+          mkdir -p "$PGO_DIR"
 
           FIXTURE="$(mktemp -d "${RUNNER_TEMP:-/tmp}/clawdius-pgo-fixture.XXXXXX")"
           trap 'rm -rf "$FIXTURE"' EXIT
@@ -171,17 +182,27 @@ jobs:
           "$BIN" -n briefing --runs-dir .clawdius/runs || true
           "$BIN" -n metrics --format json || true
 
-          # --- merge raw profile data ---
-          cd "$GITHUB_WORKSPACE"
+      - name: Merge profile data (hard fail on empty profile)
+        run: |
+          test -n "$(find "$PGO_DIR" -name '*.profraw' -print -quit)" || {
+            echo "::error::no profraw files — instrumentation or workload run failed (empty-profile PGO theater)"; exit 1
+          }
+          # EE1 trap: stable's bundled llvm-profdata may reject rustc's profraw
+          # version — fall back to the apt-installed llvm tool, but fail loudly
+          # if BOTH produce nothing.
           "$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-profdata" \
-            merge -o /tmp/pgo-merged.profdata "$PROFDIR"/*.profraw 2>/dev/null || \
-          llvm-profdata merge -o /tmp/pgo-merged.profdata "$PROFDIR"/*.profraw 2>/dev/null || true
+            merge -o /tmp/pgo-merged.profdata "$PGO_DIR"/*.profraw \
+            || llvm-profdata merge -o /tmp/pgo-merged.profdata "$PGO_DIR"/*.profraw
+          test -s /tmp/pgo-merged.profdata || {
+            echo "::error::profdata merge produced no output"; exit 1
+          }
+          "$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-profdata" \
+            show --topn 5 /tmp/pgo-merged.profdata | head -12
 
       - name: Build PGO-optimized binary
-        env:
-          LLVM_PROFDATA_FILE: /tmp/pgo-merged.profdata
         run: |
-          cargo build --profile pgo-optimized --locked -p clawdius
+          RUSTFLAGS="-Cprofile-use=/tmp/pgo-merged.profdata" \
+            cargo build --profile pgo-optimized --locked -p clawdius
           ls -lh target/pgo-optimized/clawdius
 
       - name: Apply BOLT optimization
