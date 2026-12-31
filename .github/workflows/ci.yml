@@ -26,6 +26,10 @@ jobs:
   gate:
     # CI-CORE C1: fmt/clippy/test from the shared kit (was `rust-ci`).
     uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
+    with:
+      semver-pr: true
+      deny-strict: true # advisories HARD; licenses/sources warn-first-loop
+      build-timings: true
 
   semver:
     name: Semver Check
