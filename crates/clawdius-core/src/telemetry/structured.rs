@@ -36,6 +36,7 @@ use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing_subscriber::fmt::format::FmtSpan;
 use tracing_subscriber::EnvFilter;
+use units::bytes;
 
 /// A session-scoped telemetry event.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -178,7 +179,7 @@ impl Default for StructuredTelemetryConfig {
             log_dir: None,
             external_endpoint: None,
             external_api_key: None,
-            max_file_size: 100 * 1024 * 1024, // 100 MB
+            max_file_size: 100 * bytes::MIB, // 100 MB
             max_files: 5,
         }
     }

@@ -2258,6 +2258,7 @@ dependencies = [
  "tree-sitter-ruby",
  "tree-sitter-rust",
  "tree-sitter-typescript",
+ "units-kit",
  "url",
  "urlencoding",
  "uuid",
@@ -16273,6 +16274,12 @@ name = "unit-prefix"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "81e544489bf3d8ef66c953931f56617f423cd4b5494be343d9b9d3dda037b9a3"
+
+[[package]]
+name = "units-kit"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fd09977bf8681f7d31791eb30f836dcbaf962f976dcedbe735f6d298dfe728d"
 
 [[package]]
 name = "universal-hash"

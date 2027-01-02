@@ -28,8 +28,8 @@ impl Default for Quota {
     fn default() -> Self {
         Self {
             max_concurrent_tasks: 2,
-            max_ram_per_task: 2 * 1024 * 1024 * 1024, // 2 GB
-            max_execution_time_ms: 10 * 60 * 1000,    // 10 minutes
+            max_ram_per_task: 2 * units::bytes::GIB, // 2 GB
+            max_execution_time_ms: 10 * 60 * 1000,   // 10 minutes
             max_tasks_per_hour: 30,
             max_tasks_per_day: 200,
         }
@@ -41,8 +41,8 @@ impl Default for Quota {
 pub fn free_tier_quota() -> Quota {
     Quota {
         max_concurrent_tasks: 1,
-        max_ram_per_task: 512 * 1024 * 1024,  // 512 MB
-        max_execution_time_ms: 5 * 60 * 1000, // 5 minutes
+        max_ram_per_task: 512 * units::bytes::MIB, // 512 MB
+        max_execution_time_ms: 5 * 60 * 1000,      // 5 minutes
         max_tasks_per_hour: 10,
         max_tasks_per_day: 50,
     }
@@ -53,8 +53,8 @@ pub fn free_tier_quota() -> Quota {
 pub fn pro_tier_quota() -> Quota {
     Quota {
         max_concurrent_tasks: 4,
-        max_ram_per_task: 4 * 1024 * 1024 * 1024, // 4 GB
-        max_execution_time_ms: 30 * 60 * 1000,    // 30 minutes
+        max_ram_per_task: 4 * units::bytes::GIB, // 4 GB
+        max_execution_time_ms: 30 * 60 * 1000,   // 30 minutes
         max_tasks_per_hour: 100,
         max_tasks_per_day: 1000,
     }

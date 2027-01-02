@@ -12,6 +12,7 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use units::limits;
 
 /// Supported image formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,7 +106,7 @@ impl ImageAttachment {
             .context("Unsupported or unrecognized image format")?;
 
         // Validate size (max 20MB for safety)
-        const MAX_IMAGE_SIZE: usize = 20 * 1024 * 1024;
+        const MAX_IMAGE_SIZE: usize = 20 * limits::MIB;
         if data.len() > MAX_IMAGE_SIZE {
             anyhow::bail!(
                 "Image too large: {} bytes (max {} bytes)",

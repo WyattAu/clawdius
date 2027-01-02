@@ -623,7 +623,7 @@ fn default_timeout_secs() -> u64 {
 }
 
 fn default_max_output_bytes() -> usize {
-    1_048_576
+    units::limits::MIB
 }
 
 impl Default for ShellSandboxConfig {
@@ -820,7 +820,7 @@ impl MessagingConfig {
 
         if self.max_request_size_bytes == 0 {
             errors.push("messaging.max_request_size_bytes must not be 0".to_string());
-        } else if self.max_request_size_bytes > 100 * 1024 * 1024 {
+        } else if self.max_request_size_bytes > 100 * units::limits::MIB {
             errors.push("messaging.max_request_size_bytes exceeds 100 MB".to_string());
         }
 
