@@ -8,11 +8,12 @@
 
 use std::net::IpAddr;
 use std::time::Duration;
+use units::limits;
 
 /// Hard cap on the returned body (chars).
 pub const FETCH_MAX_CHARS: usize = 20_000;
 /// Hard cap on the downloaded body (bytes) before truncation.
-const FETCH_MAX_BYTES: usize = 2 * 1024 * 1024;
+const FETCH_MAX_BYTES: usize = 2 * limits::MIB;
 
 /// Fetch errors beyond transport: scheme and target-address policy.
 #[derive(Debug)]

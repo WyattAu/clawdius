@@ -13,13 +13,14 @@
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+use units::limits;
 
 use wasmtime::{Config, Engine, Linker, Module, Store};
 use wasmtime_wasi::p1::WasiP1Ctx;
 use wasmtime_wasi::p2::pipe::{ClosedInputStream, ClosedOutputStream, MemoryOutputPipe};
 use wasmtime_wasi::{FsPerms, WasiCtxBuilder};
 
-pub const DEFAULT_MEMORY_LIMIT: usize = 512 * 1024 * 1024;
+pub const DEFAULT_MEMORY_LIMIT: usize = 512 * limits::MIB;
 pub const DEFAULT_FUEL: u64 = 1_000_000;
 pub const DEFAULT_TIMEOUT_SECS: u64 = 30;
 
@@ -231,14 +232,14 @@ impl WasiSandbox {
         }
 
         let stdout_pipe = if self.config.capture_stdout {
-            let pipe = MemoryOutputPipe::new(1024 * 1024);
+            let pipe = MemoryOutputPipe::new(limits::MIB);
             Some(pipe)
         } else {
             None
         };
 
         let stderr_pipe = if self.config.capture_stderr {
-            let pipe = MemoryOutputPipe::new(1024 * 1024);
+            let pipe = MemoryOutputPipe::new(limits::MIB);
             Some(pipe)
         } else {
             None
