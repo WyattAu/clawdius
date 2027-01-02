@@ -40,6 +40,8 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable 2026-12-13
+        with:
+          toolchain: stable
 
       - name: Pick provider key
         id: key

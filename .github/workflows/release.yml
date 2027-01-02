@@ -83,6 +83,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
         with:
+          toolchain: "1.96"
           components: clippy, rustfmt, llvm-tools-preview
       
       - name: Cache Rust artifacts
@@ -159,6 +160,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
         with:
+          toolchain: "1.96"
           targets: ${{ matrix.target }}
 
       - name: Install system dependencies
@@ -302,6 +304,8 @@ jobs:
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
+        with:
+          toolchain: "1.96"
       
       - name: Install cargo-cyclonedx
         run: cargo install cargo-cyclonedx --locked
@@ -436,6 +440,8 @@ jobs:
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
+        with:
+          toolchain: "1.96"
       
       - name: Install cargo-hakari
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2

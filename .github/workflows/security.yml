@@ -29,6 +29,8 @@ jobs:
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
+        with:
+          toolchain: "1.96"
       
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked
@@ -61,6 +63,8 @@ jobs:
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
+        with:
+          toolchain: "1.96"
       
       - name: Install cargo-deny
         run: cargo install cargo-deny --locked
@@ -86,6 +90,8 @@ jobs:
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
+        with:
+          toolchain: "1.96"
       
       - name: Install cargo-vet
         run: cargo install cargo-vet --locked
@@ -158,6 +164,8 @@ jobs:
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
+        with:
+          toolchain: "1.96"
       
       - name: Cache Rust artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
@@ -195,6 +203,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
         with:
+          toolchain: "1.96"
           components: llvm-tools-preview
       
       - name: Install cargo-nextest
@@ -228,6 +237,8 @@ jobs:
       
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@43b13e76e3d4fded9a5cfc740dff602b4c0f0361 # 1.96 2026-12-13
+        with:
+          toolchain: "1.96"
       
       - name: Install cargo-cyclonedx
         run: cargo install cargo-cyclonedx --locked
